@@ -18,6 +18,8 @@ local PLACES = {
     [113290951185459] = "113290951185459",
     -- Tap Simulator Reborn
     [72858262610964] = "72858262610964",
+    -- Anime Pixel Legends
+    [127888232241302] = "127888232241302",
 }
 
 -- Fallback by UniverseId (game.GameId) so new mode sub-places keep loading automatically.
