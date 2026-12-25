@@ -1,14 +1,12 @@
--- ============================================================================
+-- ========
 -- Slopix Hub — Anime Pixel Legends (All-in-One Standalone)
 -- Single-file shareable build: NO extra files, NO loadfile, NO HttpGet needed.
--- Includes: v12.9 Max-Evolve Engine + Custom Rayfield Gen2+ v2.0 Cockpit.
+-- Includes: v13.0 Max-Evolve Engine + Custom Rayfield Gen2+ v2.0 Cockpit.
 -- Re-executing cleanly replaces any previous instance.
 -- Toggle menu: RightControl | Resize: drag bottom-right grip (double-click resets)
--- ============================================================================
-
+-- ========
 local __genv = getgenv and getgenv() or _G
 if type(setthreadidentity) == 'function' then pcall(setthreadidentity, 8) end
-
 -- Cleanly tear down any previous standalone instance before starting fresh
 if type(__genv.__aplMaxEvolveUIDestroy) == 'function' then
 	pcall(__genv.__aplMaxEvolveUIDestroy)
@@ -18,7 +16,6 @@ if type(__genv.__aplMaxEvolveStop) == 'function' and not STATE then
 	pcall(__genv.__aplMaxEvolveStop)
 	__genv.__aplMaxEvolveStop = nil
 end
-
 -- Shared lifecycle STATE (reuses executor live-reload STATE when present)
 local __aioSTATE = STATE
 if not __aioSTATE then
@@ -42,21 +39,18 @@ if not __aioSTATE then
 		for _, fn in ipairs(cleanups) do pcall(fn) end
 	end
 end
-
--- ----------------------------------------------------------------------------
+-- --------
 -- 1/3: EMBEDDED RAYFIELD GEN2+ UI LIBRARY
--- ----------------------------------------------------------------------------
+-- --------
 local __EMBEDDED_RAYFIELD = (function()
 -- Rayfield Gen2+ (APL Custom Build — v1.3.0+)
 -- Includes: 880x560 desktop layout, live bottom-right drag-resize grip,
 -- tab:SetBadge(), active left accent bar, window:SetSubtitle/SetOpacity/SetSize,
 -- midnight theme, auto-hidden failed local icons, thread-identity safety.
-
 local __nodes = {}
 local __factories = {}
 local __cache = {}
 local __loading = {}
-
 local __nodeMT = {}
 __nodeMT.__index = function(self, key)
     if key == 'FindFirstChild' then
@@ -75,7 +69,6 @@ __nodeMT.__index = function(self, key)
     if ch and ch[key] ~= nil then return ch[key] end
     return rawget(self, key)
 end
-
 local function __ensureNode(path)
     local existing = __nodes[path]
     if existing then return existing end
@@ -90,7 +83,6 @@ local function __ensureNode(path)
     end
     return node
 end
-
 local __realRequire = require
 local function __require(target)
     if type(target) == 'table' and rawget(target, '__path') then
@@ -107,34 +99,28 @@ local function __require(target)
     end
     return __realRequire(target)
 end
-
 __ensureNode("Rayfield")
 __factories["Rayfield"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.utility.variables)
 local image = require(script.utility.image)
 local locale = require(script.utility.locale)
 local constants = require(script.utility.constants)
 local heartbeat = require(script.utility.heartbeat)
 local types = require(script.types)
-
 -- re-export public types so consumers can annotate against Rayfield.Window etc
 export type Theme = types.Theme
 export type Custom = types.Custom
 export type CustomProps = types.CustomProps
 export type ChangeConnection = types.ChangeConnection
 export type Condition = types.Condition
-
 export type Translator = types.Translator
 export type Translations = types.Translations
 export type WindowConfiguration = types.WindowConfiguration
-
 export type WindowProps = types.WindowProps
 export type TabProps = types.TabProps
 export type TagProps = types.TagProps
@@ -157,7 +143,6 @@ export type ToastProps = types.ToastProps
 export type PopupBox = types.PopupBox
 export type PopupOption = types.PopupOption
 export type PopupProps = types.PopupProps
-
 export type Moveable = types.Moveable
 export type Lockable = types.Lockable
 export type Window = types.Window
@@ -180,22 +165,17 @@ export type Divider = types.Divider
 export type Tag = types.Tag
 export type Popup = types.Popup
 export type Rayfield = types.Rayfield
-
 -- the components are untyped luau, so this is where the window module meets the public contract
 type WindowModule = { new: (types.WindowProps) -> types.Window }
-
 local rayfield = {} :: Rayfield
-
 function rayfield:RegisterIcons(provider, icons)
     image.registerIcons(provider, icons)
 end
-
 local function ensureCap()
     if type(setthreadidentity) == "function" then
         pcall(setthreadidentity, 8)
     end
 end
-
 local function createBanner()
     ensureCap()
     local ui = Instance.new("ScreenGui")
@@ -209,7 +189,6 @@ local function createBanner()
     ui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
     ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     ui.Parent = variables.guiContainer
-
     local banner = Instance.new("ImageLabel")
     banner.Name = "Banner"
     banner.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -222,16 +201,13 @@ local function createBanner()
     banner.Position = UDim2.fromScale(0.5, 0.5)
     banner.Size = UDim2.fromOffset(262, 60)
     banner.Parent = ui
-
     return ui
 end
-
 function rayfield:CreateWindow(properties: types.WindowProps): types.Window
     ensureCap()
     local window: types.Window? -- forward declared so the settle callback below can reach it
     -- preload can settle before the window is built; hold the notify until it is
     local queuedNotify: (() -> ())?
-
     if variables.secureMode then
         -- cache icons locally so secureMode doesnt leak asset ids. non-blocking: whats already on
         -- disk applies now, the rest download in the background and rebind once ready. if any never
@@ -258,10 +234,8 @@ function rayfield:CreateWindow(properties: types.WindowProps): types.Window
             end
         end)
     end
-
     -- after the preload, so secure mode can show the banner from the icon cache
     local banner = createBanner()
-
     -- the banner is only torn down once the window is up, so a throw in here (bad props) would
     -- otherwise strand it in the gui container for the rest of the session
     local made, result = pcall(function()
@@ -271,10 +245,8 @@ function rayfield:CreateWindow(properties: types.WindowProps): types.Window
         banner:Destroy()
         error(result, 0)
     end
-
     local built = result :: types.Window
     window = built
-
     -- a Sentivel heartbeat pinged for as long as this window is up, so the monitor reads whether
     -- anyone is running the script right now. the dev hands over a link; the loop is ours. like
     -- every window prop, it takes either casing
@@ -287,12 +259,10 @@ function rayfield:CreateWindow(properties: types.WindowProps): types.Window
             return not built.unloaded and (gui == nil or gui.Parent ~= nil)
         end)
     end
-
     if queuedNotify then
         task.spawn(queuedNotify)
         queuedNotify = nil
     end
-
     if variables.secureMode then
         -- secure mode renders the fallback up front (variables.brandFont), then downloads the real
         -- brand faces off the main thread and swaps them in once ready, so startup never blocks
@@ -311,12 +281,9 @@ function rayfield:CreateWindow(properties: types.WindowProps): types.Window
             end
         end)
     end
-
     task.spawn(function()
         task.wait(0.5)
-
         banner:Destroy()
-
         task.wait(0.5)
         -- the window can be unloaded inside this delay; showing it then would fire
         -- saved-config callbacks and build toasts on destroyed instances
@@ -324,43 +291,31 @@ function rayfield:CreateWindow(properties: types.WindowProps): types.Window
             built:Show()
         end
     end)
-
     return built
 end
-
 return rayfield
-
-
 end
-
 __ensureNode("Rayfield/types")
 __factories["Rayfield/types"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Public API types. camelCase is the documented surface; PascalCase keys still work.
-
 export type Theme = string | { [string]: any }
-
 -- Optional dev hook: given a source string (the English copy, which doubles as its key) and the
 -- active locale id, return the translation, or nil/"" to fall through to the built-in tables.
 export type Translator = (source: string, localeId: string) -> string?
-
 -- Translation tables keyed by locale id, each mapping a source string to its translation, e.g.
 -- { fr = { ["Close"] = "Fermer" }, ["pt-br"] = { ["Close"] = "Fechar" } }.
 export type Translations = { [string]: { [string]: string } }
-
 export type WindowConfiguration = {
     autoSave: boolean?,
     autoLoad: boolean?,
     fileName: string?,
     customFolder: string?,
 }
-
 export type WindowProps = {
     tagAlignment: ("left" | "right")?,
     name: string?,
@@ -379,14 +334,12 @@ export type WindowProps = {
     translator: Translator?, -- resolve copy yourself; falls back to the built-in tables
     heartbeat: string?, -- a Sentivel ping URL or token, pinged while the window is up
 }
-
 export type TabProps = {
     locked: (boolean | string)?,
     Locked: (boolean | string)?,
     name: string?,
     icon: (string | number)?,
 }
-
 export type TagProps = {
     text: string?,
     title: string?,
@@ -394,14 +347,12 @@ export type TagProps = {
     color: Color3?,
     order: number?,
 }
-
 export type ChangeConnection = {
     Connected: boolean,
     Disconnect: (self: any) -> (),
 }
 type Source = Toggle | Slider | Dropdown | Input | Keybind | ColorPicker | Custom
 export type Condition = Source | { source: Source, test: (value: any) -> boolean }
-
 export type SectionProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -412,7 +363,6 @@ export type SectionProps = {
     name: string?,
     icon: (string | number)?,
 }
-
 export type TextProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -420,7 +370,6 @@ export type TextProps = {
     text: string?, -- the body
     icon: (string | number)?,
 }
-
 export type DividerProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -428,13 +377,11 @@ export type DividerProps = {
     spacing: number?, -- room above and below, in pixels
     line: boolean?, -- false draws no rule, leaving only the room
 }
-
 export type GroupProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
     direction: string?, -- "row" | "column" (default row); "horizontal"/"vertical" also work
 }
-
 export type ButtonProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -446,7 +393,6 @@ export type ButtonProps = {
     icon: (string | number)?,
     callback: (() -> ())?,
 }
-
 export type ToggleProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -461,7 +407,6 @@ export type ToggleProps = {
     forgetState: boolean?,
     callback: ((value: boolean) -> ())?,
 }
-
 export type SliderProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -481,7 +426,6 @@ export type SliderProps = {
     -- dragging is true from the moment the handle is grabbed until it's let go
     callback: ((value: number, dragging: boolean) -> ())?,
 }
-
 export type DropdownProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -499,7 +443,6 @@ export type DropdownProps = {
     forgetState: boolean?,
     callback: ((value: any) -> ())?,
 }
-
 export type InputProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -522,7 +465,6 @@ export type InputProps = {
     forgetState: boolean?,
     callback: ((value: string) -> ())?,
 }
-
 export type KeybindProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -541,7 +483,6 @@ export type KeybindProps = {
     callback: ((value: EnumItem | boolean) -> ())?, -- bound key on press, or true/false in hold mode
     onChanged: ((key: EnumItem) -> ())?, -- fires when the binding is changed
 }
-
 export type ColorPickerProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -557,7 +498,6 @@ export type ColorPickerProps = {
     forgetState: boolean?,
     callback: ((value: Color3, alpha: number) -> ())?,
 }
-
 export type StatProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -573,7 +513,6 @@ export type StatProps = {
     changeBaseline: string?, -- "previous" | "initial"
     numberEasing: boolean?,
 }
-
 export type ProgressProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -588,7 +527,6 @@ export type ProgressProps = {
     showValue: boolean?, -- false hides the readout entirely (default true)
     indeterminate: boolean?, -- a sweep instead of a value, for work of unknown length
 }
-
 export type ConsoleProps = {
     visibleWhen: Condition?,
     aliases: { string }?,
@@ -599,14 +537,12 @@ export type ConsoleProps = {
     follow: boolean?, -- jump to the newest line on Append, the way a console does
     maxLines: number?, -- how many lines to keep; past this the oldest roll off (default 200)
 }
-
 export type NotifyProps = {
     title: string?,
     content: string?,
     icon: (string | number)?,
     duration: number?,
 }
-
 export type ToastProps = {
     title: string?,
     subtitle: string?, -- optional second line
@@ -617,19 +553,16 @@ export type ToastProps = {
     duration: number?,
     position: "Top" | "Bottom"?,
 }
-
 export type PopupBox = {
     title: string?,
     description: string?,
     icon: (string | number)?,
 }
-
 export type PopupOption = {
     text: string?,
     style: string?, -- "neutral" (default) | "primary" | "danger"
     callback: (() -> ())?,
 }
-
 export type PopupProps = {
     title: string?,
     subtitle: string?,
@@ -639,7 +572,6 @@ export type PopupProps = {
     options: { PopupOption }?, -- footer buttons; defaults to a single dismiss button
     dismissable: boolean?, -- click the dim or press Escape to close (default true)
 }
-
 -- Handles ------------------------------------------------------------------
 -- Every element can be reordered within its tab.
 type Caption = {
@@ -653,7 +585,6 @@ type Observable<T> = {
     Reset: (self: any, skipCallback: boolean?) -> (),
     OnChanged: (self: any, callback: (T) -> ()) -> ChangeConnection,
 }
-
 export type Moveable = {
     Destroy: (self: any) -> (),
     SetVisible: (self: any, visible: boolean) -> (),
@@ -663,7 +594,6 @@ export type Moveable = {
     MoveUp: (self: any) -> (),
     MoveDown: (self: any) -> (),
 }
-
 -- Every element you can operate takes a lock: it dims, stops taking input, and its callback
 -- wont fire. Display-only elements dont have one.
 export type Lockable = {
@@ -672,19 +602,15 @@ export type Lockable = {
     Unlock: (self: any) -> (),
     IsLocked: (self: any) -> boolean,
 }
-
 export type Button = Moveable & Caption & Described & Lockable & {}
-
 export type Toggle = Moveable & Caption & Described & Observable<boolean> & Lockable & {
     value: boolean,
     Set: (self: Toggle, value: boolean, skipCallback: boolean?) -> (),
 }
-
 export type Slider = Moveable & Caption & Described & Observable<number> & Lockable & {
     value: number,
     Set: (self: Slider, value: number, skipCallback: boolean?) -> (),
 }
-
 export type Dropdown = Moveable & Caption & Described & Observable<any> & Lockable & {
     value: { string }, -- always stored pruned to the current options, even single-select
     Set: (self: Dropdown, value: string | { string }, skipCallback: boolean?) -> (),
@@ -692,17 +618,14 @@ export type Dropdown = Moveable & Caption & Described & Observable<any> & Lockab
     Add: (self: Dropdown, option: string) -> (),
     Remove: (self: Dropdown, option: string) -> (),
 }
-
 export type Input = Moveable & Caption & Described & Observable<string> & Lockable & {
     value: string,
     Set: (self: Input, value: string | number, skipCallback: boolean?) -> (boolean, string?),
 }
-
 export type Keybind = Moveable & Caption & Described & Observable<EnumItem> & Lockable & {
     value: EnumItem,
     Set: (self: Keybind, value: EnumItem | string, skipChanged: boolean?) -> (),
 }
-
 export type ColorPicker = Moveable & Caption & Described & Lockable & {
     Reset: (self: any, skipCallback: boolean?) -> (),
     OnChanged: (self: any, callback: (Color3, number) -> ()) -> ChangeConnection,
@@ -711,13 +634,11 @@ export type ColorPicker = Moveable & Caption & Described & Lockable & {
     Set: (self: ColorPicker, value: Color3 | string, skipCallback: boolean?) -> (),
     SetAlpha: (self: ColorPicker, alpha: number, skipCallback: boolean?) -> (),
 }
-
 export type Stat = Moveable & Caption & Described & {
     value: number,
     Set: (self: Stat, value: number) -> (),
     ResetBaseline: (self: Stat, value: number?) -> (),
 }
-
 export type Progress = Moveable & Caption & Described & {
     value: number,
     Set: (self: Progress, value: number) -> (),
@@ -728,7 +649,6 @@ export type Progress = Moveable & Caption & Described & {
     SetIndeterminate: (self: Progress, state: boolean) -> (),
     Remove: (self: Progress) -> (),
 }
-
 export type Console = Moveable & Described & {
     Set: (self: Console, text: string) -> (),
     Append: (self: Console, line: string) -> (), -- multi-line splits, so the cap still counts
@@ -738,7 +658,6 @@ export type Console = Moveable & Described & {
     SetHeight: (self: Console, height: number) -> (),
     Remove: (self: Console) -> (),
 }
-
 export type Section = Moveable & Caption & {
     SetCollapsed: (self: Section, collapsed: boolean) -> (),
     IsCollapsed: (self: Section) -> boolean,
@@ -746,25 +665,21 @@ export type Section = Moveable & Caption & {
     Expand: (self: Section) -> (),
     Collapse: (self: Section) -> (),
 }
-
 -- A heading in the sidebar rail rather than in a tab's element list. Not Moveable: the rail
 -- orders itself by the order tabs and sections are created, the way tabs themselves do.
 export type TabSection = {
     Remove: (self: TabSection) -> (),
 }
-
 export type Text = Moveable & Caption & {
     name: string, -- the title
     text: string, -- the body
     Set: (self: Text, text: string) -> (),
     SetTitle: (self: Text, title: string) -> (),
 }
-
 export type Divider = Moveable & {
     text: string, -- "" when the rule carries no word
     Set: (self: Divider, text: string?) -> (),
 }
-
 -- Tags sit in the window's title bar and order themselves, so they aren't Moveable.
 export type Tag = {
     Set: (self: Tag, props: TagProps) -> (),
@@ -773,11 +688,9 @@ export type Tag = {
     SetIcon: (self: Tag, icon: (string | number)?) -> (),
     Remove: (self: Tag) -> (),
 }
-
 export type Popup = {
     Close: (self: Popup) -> (),
 }
-
 -- A group lays elements along one axis and nests, so a row of columns builds a grid.
 -- A row accepts the compact elements (button/toggle/stat) + slider; a column also takes
 -- dropdown, section, text and divider. Input, keybind and colorpicker stay tab-level for now.
@@ -794,7 +707,6 @@ export type Group = Moveable & {
     CreateDivider: (self: Group, props: DividerProps?) -> Divider?,
     CreateGroup: (self: Group, props: GroupProps?) -> Group,
 }
-
 type CustomValue = string | boolean | number
 export type Custom = Moveable & Lockable & Observable<CustomValue> & {
     value: CustomValue,
@@ -837,7 +749,6 @@ export type Tab = Lockable & {
     CreateDivider: (self: Tab, props: DividerProps?) -> Divider,
     CreateGroup: (self: Tab, props: GroupProps?) -> Group,
 }
-
 export type Window = {
     unloaded: boolean, -- true once Unload has run; the handle is spent
     -- always-live view of every saved control, keyed by flag; reads give the current value,
@@ -869,41 +780,30 @@ export type Window = {
     Set: (self: Window, flag: string, value: any) -> boolean,
     Unload: (self: Window) -> (),
 }
-
 export type Rayfield = {
     RegisterIcons: (self: Rayfield, provider: string, icons: { [string]: string }) -> (),
     CreateWindow: (self: Rayfield, props: WindowProps) -> Window,
 }
-
 return {}
-
-
 end
-
 __ensureNode("Rayfield/components/action")
 __factories["Rayfield/components/action"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Action = {}
 Action.__index = Action
 Action.__type = "Action"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local log = require(utility.log)
 local hapticEngine = require(utility.HapticEngine)
-
 function Action.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
         name = properties.name or properties.Name or "Action",
@@ -911,34 +811,26 @@ function Action.new(window, properties)
         callback = assert(properties.callback or properties.Callback, "Missing argument (Function expected)"),
         linkedTab = properties.linkedTab or properties.LinkedTab,
     }, Action)
-
     self.action = self.window:Create("Frame", {
         Name = self.name,
         BorderSizePixel = 0,
-
         LayoutOrder = -(properties.order or 0),
         Size = UDim2.fromOffset(24, 24),
         BackgroundTransparency = 1,
-
         Parent = self.window.actionContainer,
     })
-
     self.iconLabel = self.window:Create("ImageLabel", {
         -- Configurables
         Image = self.icon,
-
         Size = UDim2.fromOffset(20, 20),
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         BackgroundTransparency = 1,
-
         -- Animation
         ImageTransparency = 1, -- In = 0.6
-
         Parent = self.action,
     }, { ImageColor3 = "ActionColor" })
-
     self.interact = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
@@ -946,10 +838,8 @@ function Action.new(window, properties)
         Position = UDim2.fromScale(0.5, 0.5),
         AnchorPoint = Vector2.new(0.5, 0.5),
         TextTransparency = 1,
-
         Parent = self.action,
     })
-
     -- drop the icon back to its resting brightness, unless this action opens a tab that's
     -- currently selected (the settings cog stays lit while its page is open), or it reports
     -- itself lit some other way (the search action while the field is open)
@@ -971,7 +861,6 @@ function Action.new(window, properties)
             )
             :Play()
     end
-
     self.window:Connect(self.interact.MouseButton1Click, function()
         hapticEngine.click()
         task.spawn(function()
@@ -987,7 +876,6 @@ function Action.new(window, properties)
             settleIcon()
         end)
     end)
-
     self.window:Connect(self.interact.MouseEnter, function()
         if not self.window:_interactive() then
             return -- window still revealing/hiding: dont light up mid-animation
@@ -1000,33 +888,23 @@ function Action.new(window, properties)
             )
             :Play()
     end)
-
     self.window:Connect(self.interact.MouseLeave, settleIcon)
-
     return self
 end
-
 return Action
-
-
 end
-
 __ensureNode("Rayfield/components/button")
 __factories["Rayfield/components/button"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Button = {}
 Button.__index = Button
 Button.__type = "Button"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
@@ -1034,10 +912,8 @@ local moveable = require(utility.moveable)
 local lockable = require(utility.lockable)
 local locale = require(utility.locale)
 local hapticEngine = require(utility.HapticEngine)
-
 function Button.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -1045,30 +921,24 @@ function Button.new(tab, properties)
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
         compact = tab.compact or false, -- true when the host is a Row
-
         callback = properties.callback or properties.Callback or function() end,
     }, Button)
-
     if self.compact then
         self:_buildCompact()
     else
         self:_buildFull()
     end
-
     -- Descriptions don't belong on a compact row element.
     if self.description and not self.compact then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     return self
 end
-
 -- callback + red error-flash, shared by both layouts
 function Button:_runCallback()
     self.window:_siaUsed(self, "press")
     self.window:_runGuarded(self, self.callback)
 end
-
 -- full-width: title/icon left, width-bounce on press
 function Button:_buildFull()
     self.main = self.window:Create("Frame", {
@@ -1076,52 +946,40 @@ function Button:_buildFull()
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
     self.hoverOverlay = self.window:CreateHoverOverlay(self.main)
-
     self.container = self.window:Create("Frame", {
         BorderSizePixel = 0,
-
         Parent = self.main,
         Size = UDim2.new(0, 170, 0, 16),
         Position = UDim2.new(0, 20, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
     })
-
     self.containerLayout = self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
             Size = UDim2.fromOffset(16, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             -- Animations
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
-
         Size = UDim2.fromOffset(250, 16),
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
@@ -1130,13 +988,10 @@ function Button:_buildFull()
         TextXAlignment = Enum.TextXAlignment.Left,
         TextWrapped = true,
         LayoutOrder = 1,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self.interact = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
@@ -1144,12 +999,9 @@ function Button:_buildFull()
         Position = UDim2.fromScale(0.5, 0.5),
         AnchorPoint = Vector2.new(0.5, 0.5),
         TextTransparency = 1,
-
         Parent = self.main,
     })
-
     self.window:_wireElementHover(self)
-
     -- press: ghost the stroke + squeeze the width around the callback
     self.window:ConnectFor(self, self.interact.MouseButton1Click, function()
         hapticEngine.click()
@@ -1167,11 +1019,8 @@ function Button:_buildFull()
                 { Size = UDim2.new(1, -26, 0, 43) }
             )
             :Play()
-
         self:_runCallback()
-
         task.wait(0.11)
-
         variables.tweenService
             :Create(
                 self.main,
@@ -1188,30 +1037,23 @@ function Button:_buildFull()
             :Play()
     end)
 end
-
 -- compact (row): content-sized, centred icon+title, no width-bounce
 function Button:_buildCompact()
     local window = self.window
-
     self.main, self.stroke, self.interact = window:_buildCompactRow(self.tab, self.name)
     self.hoverOverlay = self.interact
-
     window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, 16),
         PaddingRight = UDim.new(0, 16),
-
         Parent = self.interact,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         Padding = UDim.new(0, 6),
-
         Parent = self.interact,
     })
-
     if self.icon then
         self.iconLabel = window:Create("ImageLabel", {
             Image = self.icon,
@@ -1219,13 +1061,10 @@ function Button:_buildCompact()
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             LayoutOrder = 0,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.interact,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(0, 16),
@@ -1236,20 +1075,15 @@ function Button:_buildCompact()
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         LayoutOrder = 1,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.interact,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- grows to its text, shrinks + ellipsizes when the row's tight
     window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Shrink,
         Parent = self.title,
     })
-
     self.window:_wireElementHover(self)
-
     -- press: ghost the stroke around the callback
     self.window:ConnectFor(self, self.interact.MouseButton1Click, function()
         hapticEngine.click()
@@ -1260,11 +1094,8 @@ function Button:_buildCompact()
                 { Transparency = 1 }
             )
             :Play()
-
         self:_runCallback()
-
         task.wait(0.11)
-
         variables.tweenService
             :Create(
                 self.stroke,
@@ -1274,7 +1105,6 @@ function Button:_buildCompact()
             :Play()
     end)
 end
-
 function Button:_setShown(shown, animate)
     if shown then
         self.window:_revealCommon(self, animate)
@@ -1282,7 +1112,6 @@ function Button:_setShown(shown, animate)
         self.window:_hideCommon(self, animate)
     end
 end
-
 -- Room the compact button needs before its label would clip: side padding + icon
 -- (and its gap) if shown + the title text. A horizontal group uses this to wrap.
 function Button:_minWidth()
@@ -1294,48 +1123,36 @@ function Button:_minWidth()
     w += functions.textWidth(self.window.theme.Font, 16, locale.resolve(self.name))
     return w
 end
-
 moveable(Button)
 lockable(Button)
-
 return Button
-
-
 end
-
 __ensureNode("Rayfield/components/chrome")
 __factories["Rayfield/components/chrome"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Window furniture: the collapsed "Show" face main wears while hidden (window.collapsed*
 -- fields), plus the first-open new-user check. The welcome greeting itself is just a toast now.
-
 local utility = script.Parent.Parent.utility
 local variables = require(utility.variables)
 local filesystem = require(utility.filesystem)
 local constants = require(utility.constants)
 local locale = require(utility.locale)
 local hapticEngine = require(utility.HapticEngine)
-
 local chrome = {}
-
 -- How far the cursor may travel before a press on the collapsed pill counts as a drag rather
 -- than a click. Small enough that a deliberate tap always opens, big enough to survive a
 -- shaky finger on a phone.
 local dragThreshold = 5
-
 -- The face main wears once collapsed: an icon + "name"/"Tap to show", drawn straight onto
 -- the window frame itself. main already carries the pill's background (its own WindowColor
 -- gradient reads the same as the old standalone pill), so shrinking main IS becoming the
 -- pill - nothing to hand off to, nothing to swap.
 function chrome.buildCollapsedFace(window)
     local iconOnly = window.showIconOnly
-
     window.collapsedIcon = window:Create("ImageLabel", {
         Name = "CollapsedIcon",
         AnchorPoint = if iconOnly then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5),
@@ -1345,16 +1162,12 @@ function chrome.buildCollapsedFace(window)
         -- raw value: Create routes Image through image.resolve (concat would double the prefix)
         Image = window.showIcon,
         ZIndex = constants.zIndex.restoreContent,
-
         ImageTransparency = 1, -- shown = 0, set by chrome.setCollapsedShown
-
         Parent = window.main,
     }, { ImageColor3 = "TitlingColor" })
-
     window:Create("UICorner", {
         Parent = window.collapsedIcon,
     }, { CornerRadius = "PillCornerRadius" })
-
     local textContainer = window:Create("Frame", {
         Name = "CollapsedText",
         Visible = not iconOnly,
@@ -1363,18 +1176,14 @@ function chrome.buildCollapsedFace(window)
         Size = UDim2.new(1, -60, 0, 32),
         BackgroundTransparency = 1,
         ZIndex = constants.zIndex.restoreContent,
-
         Parent = window.main,
     })
-
     window:Create("UIListLayout", {
         Padding = UDim.new(0, 1),
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = textContainer,
     })
-
     window.collapsedTitle = window:Create("TextLabel", {
         Name = "Title",
         Text = window.showName,
@@ -1387,12 +1196,9 @@ function chrome.buildCollapsedFace(window)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
         ZIndex = constants.zIndex.restoreContent,
-
         TextTransparency = 1, -- shown = 0, set by chrome.setCollapsedShown
-
         Parent = textContainer,
     }, { TextColor3 = "TitlingColor" })
-
     window.collapsedSubtitle = window:Create("TextLabel", {
         Name = "Subtitle",
         Text = locale.t("Tap to show"),
@@ -1403,12 +1209,9 @@ function chrome.buildCollapsedFace(window)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 2,
         ZIndex = constants.zIndex.restoreContent,
-
         TextTransparency = 1, -- shown = 0.5, set by chrome.setCollapsedShown
-
         Parent = textContainer,
     }, { TextColor3 = "TitlingColor" })
-
     -- covers the whole window but only takes clicks while collapsed - Window:Hide/Show flip
     -- Visible as the morph starts/settles so it can never eat a click mid-animation or while
     -- the window is fully open. Active alone doesn't stop a GuiButton from still receiving
@@ -1421,20 +1224,16 @@ function chrome.buildCollapsedFace(window)
         TextTransparency = 1,
         Visible = false,
         ZIndex = constants.zIndex.restoreInteract,
-
         Parent = window.main,
     })
-
     chrome.bindCollapsedDrag(window)
 end
-
 -- Drag the collapsed pill around. A press only counts as a click if the cursor barely moved -
 -- past dragThreshold it was a drag, and the window stays shut.
 function chrome.bindCollapsedDrag(window)
     local uis = variables.userInputService
     local dragging, moved = false, false
     local grabOffset, grabMouse = Vector2.zero, Vector2.zero
-
     -- main.Position sits in a space shifted from AbsolutePosition by the gui inset, even though
     -- the ScreenGui ignores it - add it back or the pill jumps on the first move
     local function insetOffset()
@@ -1443,7 +1242,6 @@ function chrome.bindCollapsedDrag(window)
         end
         return Vector2.zero
     end
-
     window:Connect(window.collapsedInteract.InputBegan, function(input, processed)
         if processed or not window.hidden or window.animating then
             return
@@ -1452,12 +1250,10 @@ function chrome.bindCollapsedDrag(window)
         if inputType ~= "MouseButton1" and inputType ~= "Touch" then
             return
         end
-
         dragging, moved = true, false
         grabMouse = uis:GetMouseLocation()
         grabOffset = window.main.AbsolutePosition + window.main.AbsoluteSize * window.main.AnchorPoint - grabMouse
     end)
-
     window:Connect(uis.InputEnded, function(input)
         local inputType = input.UserInputType.Name
         if inputType ~= "MouseButton1" and inputType ~= "Touch" then
@@ -1467,22 +1263,18 @@ function chrome.bindCollapsedDrag(window)
             return
         end
         dragging = false
-
         if moved then
             window._collapsedPosition = window.main.Position -- stay where it was put
             return
         end
-
         hapticEngine.click()
         window:ToggleHide()
     end)
-
     -- a release that never arrives (alt-tab with the button down) would otherwise leave the
     -- pill stuck to the cursor
     window:Connect(uis.WindowFocusReleased, function()
         dragging = false
     end)
-
     window:Connect(variables.runService.RenderStepped, function()
         if not dragging then
             return
@@ -1491,58 +1283,47 @@ function chrome.bindCollapsedDrag(window)
             dragging = false -- the grab went stale under us
             return
         end
-
         local mouse = uis:GetMouseLocation()
         if not moved and (mouse - grabMouse).Magnitude < dragThreshold then
             return -- still inside the slop: it might yet be a click
         end
         moved = true
-
         local target = mouse + grabOffset + insetOffset()
         window.main.Position = UDim2.fromOffset(target.X, target.Y)
     end)
 end
-
 function chrome.isNewUser()
     local localPlayer = variables.localPlayer
     if not localPlayer then
         return false
     end
-
     -- No filesystem available - just show the banner every launch.
     if typeof(filesystem.isfile) ~= "function" or typeof(filesystem.writefile) ~= "function" then
         return true
     end
-
     local path = variables.fileSystemManager:getPath("lastuser.txt")
     local currentId = tostring(localPlayer.UserId)
     local isNew = true
-
     pcall(function()
         if filesystem.isfile(path) then
             isNew = filesystem.readfile(path) ~= currentId
         end
     end)
-
     pcall(function()
         filesystem.writefile(path, currentId)
     end)
-
     return isNew
 end
-
 -- Fade the collapsed face (icon + labels) in or out as main morphs into/out of the pill.
 -- When tweenInfo is nil the values snap instantly.
 function chrome.setCollapsedShown(window, shown, tweenInfo)
     local targets = {
         [window.collapsedIcon] = { ImageTransparency = if shown then 0 else 1 },
     }
-
     if not window.showIconOnly then
         targets[window.collapsedTitle] = { TextTransparency = if shown then 0 else 1 }
         targets[window.collapsedSubtitle] = { TextTransparency = if shown then 0.5 else 1 }
     end
-
     for instance, props in targets do
         if tweenInfo then
             variables.tweenService:Create(instance, tweenInfo, props):Play()
@@ -1553,29 +1334,21 @@ function chrome.setCollapsedShown(window, shown, tweenInfo)
         end
     end
 end
-
 return chrome
-
-
 end
-
 __ensureNode("Rayfield/components/colorpicker")
 __factories["Rayfield/components/colorpicker"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local ColorPicker = {}
 ColorPicker.__index = ColorPicker
 ColorPicker.__type = "ColorPicker"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local valueEvents = require(utility.valueEvents)
-
 -- Variables
 local variables = require(utility.variables)
 local pointerDrag = require(utility.pointerDrag)
@@ -1585,7 +1358,6 @@ local lockable = require(utility.lockable)
 local constants = require(utility.constants)
 local locale = require(utility.locale)
 local hapticEngine = require(utility.HapticEngine)
-
 -- Full hue wheel top (red) to bottom (back to red) for the vertical hue bar.
 local hueSequence = ColorSequence.new({
     ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)),
@@ -1596,7 +1368,6 @@ local hueSequence = ColorSequence.new({
     ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
     ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0)),
 })
-
 -- Layout. The card is one frame that grows from a header row into the full picker; every
 -- offset below is measured from the card's own top-left, no inner padding frame.
 local headerHeight = 41
@@ -1613,7 +1384,6 @@ local fieldGap = 8
 -- below this element width the preview + fields cant sit beside the map/bars without getting
 -- too narrow, so they reflow to a full-width row under the map (see _applyLayout)
 local narrowWidth = 400
-
 -- Per-mode geometry for the bits that move between layouts. map + hue + alpha stay top-left in
 -- both. "open" rects are where the preview morphs to and where the hex + alpha fields sit;
 -- "height" is the card's open height. The preview morphs between its closed pill and this rect.
@@ -1637,12 +1407,10 @@ local layoutSpec = {
         alphaFieldSize = UDim2.new(0, alphaFieldWidth, 0, 30),
     },
 }
-
 -- The preview is a single frame that morphs between the closed header pill and the mode's open
 -- rect. AnchorPoint stays (1, 0.5) so only pos/size tween.
 local previewClosedPos = UDim2.new(1, -16, 0, headerHeight / 2)
 local previewClosedSize = UDim2.fromOffset(40, 22)
-
 local openInfo = TweenInfo.new(0.5, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 local fadeInfo = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local followInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -1650,15 +1418,12 @@ local followInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirecti
 -- snapping. this is the "animated" feel a hard snap lost.
 local dragInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local heldInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 local function clamp01(n)
     return math.clamp(n, 0, 1)
 end
-
 local function clampByte(n)
     return math.clamp(math.round(n), 0, 255)
 end
-
 -- named colours accepted by the smart field
 local namedColors = {
     black = Color3.fromRGB(0, 0, 0),
@@ -1676,7 +1441,6 @@ local namedColors = {
     gray = Color3.fromRGB(128, 128, 128),
     grey = Color3.fromRGB(128, 128, 128),
 }
-
 -- hsl -> Color3 (h/s/l all 0..1). hsv has a built-in, hsl doesnt.
 local function hslToColor(h, s, l)
     if s <= 0 then
@@ -1697,7 +1461,6 @@ local function hslToColor(h, s, l)
     local p = 2 * l - q
     return Color3.new(hue2(p, q, h + 1 / 3), hue2(p, q, h), hue2(p, q, h - 1 / 3))
 end
-
 -- pull every number (ints or floats) out of a string, in order
 local function numbersIn(s)
     local out = {}
@@ -1706,7 +1469,6 @@ local function numbersIn(s)
     end
     return out
 end
-
 -- Smart, forgiving colour parse. Handles hex (#fff, ffffff, 0xffffff), rgb (rgb(...),
 -- "255,0,0", "255 0 0"), hsv/hsb, hsl, plain 0..1 float triplets, and named colours.
 -- Returns a Color3 or nil.
@@ -1718,32 +1480,26 @@ local function parseColor(input)
     if s == "" then
         return nil
     end
-
     if namedColors[s] then
         return namedColors[s]
     end
-
     local model = s:match("^(%a+)")
     local nums = numbersIn(s)
-
     if (model == "hsv" or model == "hsb") and #nums >= 3 then
         local h = (nums[1] % 360) / 360
         local sat = if nums[2] > 1 then nums[2] / 100 else nums[2]
         local v = if nums[3] > 1 then nums[3] / 100 else nums[3]
         return Color3.fromHSV(h, clamp01(sat), clamp01(v))
     end
-
     if model == "hsl" and #nums >= 3 then
         local h = (nums[1] % 360) / 360
         local sat = if nums[2] > 1 then nums[2] / 100 else nums[2]
         local l = if nums[3] > 1 then nums[3] / 100 else nums[3]
         return hslToColor(h, clamp01(sat), clamp01(l))
     end
-
     if (model == "rgb" or model == "rgba") and #nums >= 3 then
         return Color3.fromRGB(clampByte(nums[1]), clampByte(nums[2]), clampByte(nums[3]))
     end
-
     -- hex: with or without # / 0x, 3 or 6 digits
     local hex = s:match("^#?(%x%x%x%x%x%x)$") or s:match("^#?(%x%x%x)$") or s:match("^0x(%x%x%x%x%x%x)$")
     if hex then
@@ -1752,7 +1508,6 @@ local function parseColor(input)
             return color
         end
     end
-
     -- bare triplet, no model word: 0..1 floats read as raw channels, otherwise 0..255
     if #nums >= 3 and not model then
         if nums[1] <= 1 and nums[2] <= 1 and nums[3] <= 1 then
@@ -1760,10 +1515,8 @@ local function parseColor(input)
         end
         return Color3.fromRGB(clampByte(nums[1]), clampByte(nums[2]), clampByte(nums[3]))
     end
-
     return nil
 end
-
 -- accept a Color3, or anything parseColor understands, or fall back to the given default
 local function coerceColor(value, fallback)
     if typeof(value) == "Color3" then
@@ -1774,10 +1527,8 @@ local function coerceColor(value, fallback)
     end
     return fallback
 end
-
 function ColorPicker.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -1785,30 +1536,23 @@ function ColorPicker.new(tab, properties)
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
         forgetState = properties.forgetState or properties.ForgetState or tab.forgetState,
-
         callback = properties.callback or properties.Callback or function() end,
-
         _isOpen = false,
     }, ColorPicker)
-
     self.value = coerceColor(
         properties.color or properties.Color or properties.value or properties.Value or properties.default,
         Color3.fromRGB(255, 255, 255)
     )
-
     -- hue is kept alongside sat/val so dragging into a grey (where hue is undefined) doesnt
     -- lose the colour you were on, same as the classic pickers
     self.hue, self.sat, self.val = self.value:ToHSV()
-
     -- alpha (0..1). the callback gets it as a second arg; opacity of the preview + alpha slider
     local a = properties.alpha or properties.Alpha
     self.alpha = if type(a) == "number" then clamp01(a) else 1
-
     self.flag = properties.flag
         or properties.Flag
         or (not self.forgetState and functions.deriveFlagFromName(self.name) or nil)
     self.window:_registerControl(self)
-
     -- One card that grows from the header row into the full picker. No clip: the controls
     -- below the header just sit fully transparent while collapsed, so nothing shows through.
     self.main = self.window:Create("Frame", {
@@ -1817,16 +1561,12 @@ function ColorPicker.new(tab, properties)
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BackgroundTransparency = 1, -- In = ElementTransparency
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
     self.hoverOverlay = self.window:CreateHoverOverlay(self.main)
-
     self:_buildHeader()
     self:_buildPicker()
-
     self.window:ConnectFor(self, self.interact.MouseButton1Click, function()
         hapticEngine.click()
         if self._isOpen then
@@ -1835,7 +1575,6 @@ function ColorPicker.new(tab, properties)
             self:_open()
         end
     end)
-
     -- Hover: brighten stroke + title + overlay, but not while open (the picker's the focus then)
     self.window:ConnectFor(self, self.main.MouseEnter, function()
         if self._isOpen or not self.window:_interactive() then
@@ -1851,7 +1590,6 @@ function ColorPicker.new(tab, properties)
         variables.tweenService:Create(self.title, fadeInfo, { TextColor3 = theme.ElementTextHoverColor }):Play()
         variables.tweenService:Create(self.hoverOverlay, fadeInfo, { BackgroundTransparency = 0.97 }):Play()
     end)
-
     self.window:ConnectFor(self, self.main.MouseLeave, function()
         local theme = self.window.theme
         variables.tweenService
@@ -1864,15 +1602,12 @@ function ColorPicker.new(tab, properties)
         variables.tweenService:Create(self.title, fadeInfo, { TextColor3 = theme.ContentColor }):Play()
         variables.tweenService:Create(self.hoverOverlay, fadeInfo, { BackgroundTransparency = 1 }):Play()
     end)
-
     if self.description then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     -- establish the picker's hidden state once, from the single visibility list
     self:_applyPickerVisibility(false, false)
     self:_setControlsVisible(false) -- and keep the collapsed controls out of input entirely
-
     -- pick wide/narrow from the real width and keep it in sync as that width changes (the
     -- column resolves a frame after we build, and the window can be resized). Ignore the
     -- transient widths swept while the window animates/hides, same as the slider.
@@ -1885,12 +1620,9 @@ function ColorPicker.new(tab, properties)
         self:_applyLayout()
     end)
     self:_applyLayout()
-
     self:_render("instant")
-
     return self
 end
-
 -- Header row: icon + title on the left, the morphing colour preview on the right.
 function ColorPicker:_buildHeader()
     self.container = self.window:Create("Frame", {
@@ -1900,19 +1632,15 @@ function ColorPicker:_buildHeader()
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
@@ -1920,13 +1648,10 @@ function ColorPicker:_buildHeader()
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             ZIndex = 5,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(150, 16),
@@ -1937,12 +1662,9 @@ function ColorPicker:_buildHeader()
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
         ZIndex = 5,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- The colour preview. Starts as the header pill; on open it morphs (pos + size) into the
     -- big swatch. No stroke - it reads as pure colour.
     self.preview = self.window:Create("Frame", {
@@ -1952,21 +1674,16 @@ function ColorPicker:_buildHeader()
         BackgroundColor3 = self.value,
         BorderSizePixel = 0,
         ZIndex = 3,
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 8),
         Parent = self.preview,
     })
-
     -- Soft glow behind the preview, tinted to the colour. Its transparency tracks alpha
     -- (0.6 solid -> 1 fully clear). One shadow follows the preview through the mini<->full morph.
     self.previewShadow = self.window:CreateGlow(self.preview, self.value, 20, 1)
-
     -- Shown centred on the (open) preview once alpha reaches 0, since the swatch is fully clear
     -- then: an icon + "Invisible" so it doesnt just look empty.
     self.invisibleGroup = self.window:Create("Frame", {
@@ -1976,32 +1693,25 @@ function ColorPicker:_buildHeader()
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         Parent = self.preview,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.invisibleGroup,
     })
-
     self.invisibleIcon = self.window:Create("ImageLabel", {
         Image = constants.icons.colorpicker,
         Size = UDim2.fromOffset(16, 16),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         ImageTransparency = 1, -- fades in near alpha 0
-
         Parent = self.invisibleGroup,
     }, { ImageColor3 = "ContentColor" })
-
     self.invisibleText = self.window:Create("TextLabel", {
         Text = locale.t("Invisible"),
         Size = UDim2.fromOffset(0, 16),
@@ -2011,12 +1721,9 @@ function ColorPicker:_buildHeader()
         TextSize = 15,
         LayoutOrder = 1,
         ZIndex = 5,
-
         TextTransparency = 1, -- fades in near alpha 0
-
         Parent = self.invisibleGroup,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- Covers only the header, so drags on the map/hue below dont toggle the card.
     self.interact = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
@@ -2027,11 +1734,9 @@ function ColorPicker:_buildHeader()
         TextTransparency = 1,
         AutoButtonColor = false,
         ZIndex = 10,
-
         Parent = self.main,
     })
 end
-
 -- Sat/val field, built from gradients (no image asset): a hue-tinted Frame with a white
 -- left->right saturation gradient and a black top->bottom value gradient layered on top. Each
 -- layer rounds its own corners so nothing needs clipping (which would clip the cursor).
@@ -2042,30 +1747,22 @@ function ColorPicker:_buildMap()
         BackgroundColor3 = Color3.fromHSV(self.hue, 1, 1),
         BorderSizePixel = 0,
         ZIndex = 2,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.main,
     })
-
     self.window:Create("UICorner", { CornerRadius = UDim.new(0, 8), Parent = self.map })
-
     self.mapStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Transparency = 1, -- Open = 0.9
-
         Parent = self.map,
     })
-
     -- saturation: white on the left, fading to the bare hue on the right
     self.satOverlay = self.window:Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 3,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.map,
     })
     self.window:Create("UICorner", { CornerRadius = UDim.new(0, 8), Parent = self.satOverlay })
@@ -2076,16 +1773,13 @@ function ColorPicker:_buildMap()
         }),
         Parent = self.satOverlay,
     })
-
     -- value: transparent at the top, fading to black at the bottom
     self.valOverlay = self.window:Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Color3.fromRGB(0, 0, 0),
         BorderSizePixel = 0,
         ZIndex = 4,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.map,
     })
     self.window:Create("UICorner", { CornerRadius = UDim.new(0, 8), Parent = self.valOverlay })
@@ -2098,37 +1792,29 @@ function ColorPicker:_buildMap()
         Parent = self.valOverlay,
     })
 end
-
 -- The picker guts: sat/val map, hue bar and an editable hex field, all sitting under the
 -- header. They're fully transparent while collapsed and fade in on open.
 function ColorPicker:_buildPicker()
     self:_buildMap()
-
     self.satCursor = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Size = UDim2.fromOffset(12, 12),
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 6,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.map,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.satCursor,
     })
-
     self.satCursorStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Thickness = 2,
         Transparency = 1, -- Open = 0 (solid white)
-
         Parent = self.satCursor,
     })
-
     self.mapInteract = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
@@ -2136,10 +1822,8 @@ function ColorPicker:_buildPicker()
         TextTransparency = 1,
         AutoButtonColor = false,
         ZIndex = 7,
-
         Parent = self.map,
     })
-
     -- Hue bar: vertical spectrum with a round handle tracking self.hue.
     self.hueBar = self.window:Create("Frame", {
         Position = UDim2.fromOffset(hueX, contentY),
@@ -2147,24 +1831,18 @@ function ColorPicker:_buildPicker()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 2,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.main,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.hueBar,
     })
-
     self.window:Create("UIGradient", {
         Color = hueSequence,
         Rotation = 90,
-
         Parent = self.hueBar,
     })
-
     self.hueHandle = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0, 0),
@@ -2172,25 +1850,19 @@ function ColorPicker:_buildPicker()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 4,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.hueBar,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.hueHandle,
     })
-
     self.hueHandleStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Thickness = 2,
         Transparency = 1, -- Open = 0 (solid white)
-
         Parent = self.hueHandle,
     })
-
     self.hueInteract = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         -- pad the hit area sideways so the thin bar is easy to grab
@@ -2201,10 +1873,8 @@ function ColorPicker:_buildPicker()
         TextTransparency = 1,
         AutoButtonColor = false,
         ZIndex = 6,
-
         Parent = self.hueBar,
     })
-
     -- Alpha bar: the colour fading top(opaque)->bottom(transparent). The bar's own transparency
     -- gradient does the fade (0 at top -> 1 at bottom), so the card shows through as it clears.
     -- The round handle tracks self.alpha.
@@ -2214,17 +1884,13 @@ function ColorPicker:_buildPicker()
         BackgroundColor3 = self.value,
         BorderSizePixel = 0,
         ZIndex = 2,
-
         BackgroundTransparency = 1, -- Open = 0 (then the gradient fades it down its length)
-
         Parent = self.main,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.alphaBar,
     })
-
     self.alphaGradient = self.window:Create("UIGradient", {
         Rotation = 90,
         Transparency = NumberSequence.new({
@@ -2233,7 +1899,6 @@ function ColorPicker:_buildPicker()
         }),
         Parent = self.alphaBar,
     })
-
     self.alphaHandle = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0, 0),
@@ -2241,25 +1906,19 @@ function ColorPicker:_buildPicker()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 4,
-
         BackgroundTransparency = 1, -- Open = 0
-
         Parent = self.alphaBar,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.alphaHandle,
     })
-
     self.alphaHandleStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Thickness = 2,
         Transparency = 1, -- Open = 0 (solid white)
-
         Parent = self.alphaHandle,
     })
-
     self.alphaInteract = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 16, 1, 8),
@@ -2269,10 +1928,8 @@ function ColorPicker:_buildPicker()
         TextTransparency = 1,
         AutoButtonColor = false,
         ZIndex = 6,
-
         Parent = self.alphaBar,
     })
-
     -- Hex field under the big preview.
     self.hexBox = self.window:Create("Frame", {
         Position = UDim2.new(0, rightX, 0, contentY + 90),
@@ -2280,24 +1937,18 @@ function ColorPicker:_buildPicker()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 2,
-
         BackgroundTransparency = 1, -- Open = 0.9
-
         Parent = self.main,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 8),
         Parent = self.hexBox,
     })
-
     self.hexBoxStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Transparency = 1, -- Open = 0.85
-
         Parent = self.hexBox,
     })
-
     self.hexInput = self.window:Create("TextBox", {
         Text = "#" .. self.value:ToHex():upper(),
         PlaceholderText = locale.t("Smart Input"),
@@ -2310,12 +1961,9 @@ function ColorPicker:_buildPicker()
         TextXAlignment = Enum.TextXAlignment.Center,
         ClearTextOnFocus = false,
         ZIndex = 3,
-
         TextTransparency = 1, -- Open = 0.4
-
         Parent = self.hexBox,
     }, { TextColor3 = "ContentColor", FontFace = "Font", PlaceholderColor3 = "PlaceholderColor" })
-
     -- Alpha % field, sits right of the hex field. Same styling as hexBox.
     self.alphaBox = self.window:Create("Frame", {
         Position = UDim2.new(0, rightX, 0, contentY + 90),
@@ -2323,24 +1971,18 @@ function ColorPicker:_buildPicker()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 2,
-
         BackgroundTransparency = 1, -- Open = 0.9
-
         Parent = self.main,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 8),
         Parent = self.alphaBox,
     })
-
     self.alphaBoxStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Transparency = 1, -- Open = 0.85
-
         Parent = self.alphaBox,
     })
-
     self.alphaInput = self.window:Create("TextBox", {
         Text = tostring(math.round(self.alpha * 100)) .. "%",
         PlaceholderText = "100%",
@@ -2353,12 +1995,9 @@ function ColorPicker:_buildPicker()
         TextXAlignment = Enum.TextXAlignment.Center,
         ClearTextOnFocus = false,
         ZIndex = 3,
-
         TextTransparency = 1, -- Open = 0.4
-
         Parent = self.alphaBox,
     }, { TextColor3 = "ContentColor", FontFace = "Font", PlaceholderColor3 = "PlaceholderColor" })
-
     for region, target in { sat = self.mapInteract, hue = self.hueInteract, alpha = self.alphaInteract } do
         self.window:ConnectFor(self, target.InputBegan, function(input)
             if not self._isOpen or self._drag then
@@ -2374,7 +2013,6 @@ function ColorPicker:_buildPicker()
             end
         end)
     end
-
     -- commit the field on enter/click-away, parsing whatever format they typed. anything
     -- unrecognised just snaps back to the current colour.
     self.window:ConnectFor(self, self.hexInput.FocusLost, function()
@@ -2385,7 +2023,6 @@ function ColorPicker:_buildPicker()
             self.hexInput.Text = "#" .. self.value:ToHex():upper()
         end
     end)
-
     -- alpha field: take the first number as a percent, clamp 0..100, else snap back
     self.window:ConnectFor(self, self.alphaInput.FocusLost, function()
         local n = tonumber((self.alphaInput.Text:gsub("[^%d%.]", "")))
@@ -2396,7 +2033,6 @@ function ColorPicker:_buildPicker()
         end
     end)
 end
-
 function ColorPicker:_endDrag()
     self._drag = nil
     self:_setHeld(nil)
@@ -2404,11 +2040,9 @@ function ColorPicker:_endDrag()
         self._dragConnection:Disconnect()
         self._dragConnection = nil
     end
-
     self.window:_siaUsed(self, "set")
     self.window:_persist(self)
 end
-
 -- grow only the grabbed control a touch while dragging, so it reads as a press (same idea as
 -- the slider handle swelling when held). region is "sat"/"hue"/"alpha" while held, nil on release.
 function ColorPicker:_setHeld(region)
@@ -2421,7 +2055,6 @@ function ColorPicker:_setHeld(region)
     variables.tweenService:Create(self.hueHandle, heldInfo, { Size = hueSize }):Play()
     variables.tweenService:Create(self.alphaHandle, heldInfo, { Size = alphaSize }):Play()
 end
-
 -- Mouse in AbsolutePosition space. GetMouseLocation() sits one gui-inset below where
 -- AbsolutePosition measures from (verified in play: GetGuiObjectsAtPosition lines up with
 -- AbsolutePosition, and GetMouseLocation is +inset.Y off it), so subtract the inset. Only Y
@@ -2434,12 +2067,10 @@ function ColorPicker:_mouseLocation()
     end
     return mouse
 end
-
 -- Touch InputObject.Position is already in GUI coordinates.
 function ColorPicker:_pump(touchPosition)
     -- the branches below mutate these in place
     local prevHue, prevSat, prevVal, prevAlpha = self.hue, self.sat, self.val, self.alpha
-
     if self._drag == "sat" then
         local size = self.map.AbsoluteSize
         if size.X <= 0 or size.Y <= 0 then
@@ -2466,20 +2097,17 @@ function ColorPicker:_pump(touchPosition)
     else
         return
     end
-
     -- held but stationary: nothing moved, so dont re-render and hammer the callback every frame.
     -- compare the channels, not the colour they make: at val 0 (or sat 0) every hue is the same
     -- black, so a colour check would freeze the handles for the whole drag.
     if self.hue == prevHue and self.sat == prevSat and self.val == prevVal and self.alpha == prevAlpha then
         return
     end
-
     self.value = Color3.fromHSV(self.hue, self.sat, self.val)
     self:_render("drag")
     valueEvents.changed(self)
     self:_fireCallback()
 end
-
 -- paint every surface from the current hue/sat/val/alpha.
 -- mode "instant": everything snaps (initial build / Set while collapsed).
 -- mode "drag":    map tint + cursors glide on a short tween so they track the mouse smoothly.
@@ -2492,7 +2120,6 @@ function ColorPicker:_render(mode)
     local alphaPos = UDim2.new(0.5, 0, 1 - self.alpha, 0)
     local previewT = 1 - self.alpha -- preview opacity tracks alpha
     local shadowT = 1 - 0.4 * self.alpha -- 0.6 (solid) at full alpha -> 1 (gone) at zero alpha
-
     if mode == "instant" then
         self.map.BackgroundColor3 = mapHue
         self.satCursor.Position, self.satCursor.BackgroundColor3 = satPos, self.value
@@ -2526,7 +2153,6 @@ function ColorPicker:_render(mode)
         variables.tweenService:Create(self.preview, followInfo, previewGoal):Play()
         variables.tweenService:Create(self.previewShadow, followInfo, shadowGoal):Play()
     end
-
     -- dont fight the user while they're typing in a field
     if not self.hexInput:IsFocused() then
         self.hexInput.Text = "#" .. self.value:ToHex():upper()
@@ -2534,10 +2160,8 @@ function ColorPicker:_render(mode)
     if not self.alphaInput:IsFocused() then
         self.alphaInput.Text = tostring(math.round(self.alpha * 100)) .. "%"
     end
-
     self:_renderInvisible(mode ~= "instant")
 end
-
 -- Fade the "Invisible" overlay in as alpha nears 0 (only on the open preview - it wouldnt fit
 -- the header pill). Fully in at alpha 0, gone by ~12% alpha.
 function ColorPicker:_renderInvisible(animate)
@@ -2554,18 +2178,15 @@ function ColorPicker:_renderInvisible(animate)
         self.invisibleText.TextTransparency = t
     end
 end
-
 function ColorPicker:_fireCallback()
     self.window:_runGuarded(self, self.callback, self.value, self.alpha)
 end
-
 function ColorPicker:_open()
     if self._isOpen then
         return
     end
     self._isOpen = true
     self:_setControlsVisible(true) -- back into input before they fade in
-
     if self._outsideClickConn then
         self.window:Disconnect(self._outsideClickConn)
     end
@@ -2588,7 +2209,6 @@ function ColorPicker:_open()
             self:_close()
         end
     end)
-
     variables.tweenService:Create(self.main, openInfo, { Size = UDim2.new(1, -20, 0, self._openHeight) }):Play()
     -- the header pill morphs out into the big swatch as the card grows
     variables.tweenService
@@ -2597,18 +2217,15 @@ function ColorPicker:_open()
     self:_applyPickerVisibility(true, true)
     self:_renderInvisible(true)
 end
-
 function ColorPicker:_close()
     if not self._isOpen then
         return
     end
     self._isOpen = false
-
     if self._outsideClickConn then
         self.window:Disconnect(self._outsideClickConn)
         self._outsideClickConn = nil
     end
-
     -- a drag in progress shouldnt keep running once the picker is gone
     if self._drag then
         self:_endDrag()
@@ -2619,14 +2236,12 @@ function ColorPicker:_close()
     if self.alphaInput:IsFocused() then
         self.alphaInput:ReleaseFocus()
     end
-
     self:_applyPickerVisibility(false, true)
     self:_renderInvisible(true)
     variables.tweenService
         :Create(self.preview, openInfo, { Position = previewClosedPos, Size = previewClosedSize })
         :Play()
     variables.tweenService:Create(self.main, openInfo, { Size = UDim2.new(1, -20, 0, headerHeight) }):Play()
-
     -- once the controls have faded, drop them out of input so a transparent field below the
     -- collapsed header cant grab the cursor
     task.delay(fadeInfo.Time, function()
@@ -2635,7 +2250,6 @@ function ColorPicker:_close()
         end
     end)
 end
-
 -- One source of truth for the picker controls' shown/hidden transparencies. Used both to hide
 -- them instantly at build and to fade them on open/close, so every control is listed in exactly
 -- one place - adding one cant re-introduce the bleed-through we'd get from a stray opaque fill
@@ -2661,7 +2275,6 @@ function ColorPicker:_applyPickerVisibility(open, animate)
         [self.alphaBoxStroke] = { Transparency = if open then 0.85 else 1 },
         [self.alphaInput] = { TextTransparency = if open then 0.4 else 1 },
     }
-
     for instance, props in set do
         if animate then
             variables.tweenService:Create(instance, fadeInfo, props):Play()
@@ -2672,7 +2285,6 @@ function ColorPicker:_applyPickerVisibility(open, animate)
         end
     end
 end
-
 -- The picker controls sit below the header even while collapsed (the card doesnt clip), so a
 -- transparent TextBox or button down there would still catch the cursor and clicks. Toggling the
 -- top control frames off drops the whole cluster out of input when closed. The preview pill is
@@ -2682,7 +2294,6 @@ function ColorPicker:_setControlsVisible(visible)
         frame.Visible = visible
     end
 end
-
 -- Pick side-by-side (wide) vs stacked (narrow) from the real width and apply the mode's
 -- geometry. map + hue stay top-left in both; only the preview's open rect, the hex field and
 -- the open height change. Re-tweens live if the mode flips while open.
@@ -2693,7 +2304,6 @@ function ColorPicker:_applyLayout()
         return
     end
     self._layoutMode = mode
-
     local l = layoutSpec[mode]
     self._openHeight = l.height
     self._previewOpenPos = l.previewPos
@@ -2702,7 +2312,6 @@ function ColorPicker:_applyLayout()
     self.hexBox.Size = l.hexSize
     self.alphaBox.Position = l.alphaFieldPos
     self.alphaBox.Size = l.alphaFieldSize
-
     if self._isOpen then
         variables.tweenService:Create(self.main, openInfo, { Size = UDim2.new(1, -20, 0, self._openHeight) }):Play()
         variables.tweenService
@@ -2710,36 +2319,30 @@ function ColorPicker:_applyLayout()
             :Play()
     end
 end
-
 function ColorPicker:Set(color, skipCallback)
     self.value = coerceColor(color, self.value)
     self.hue, self.sat, self.val = self.value:ToHSV()
     -- ease the cursors only when the picker is open, otherwise theres nothing on screen to move
     self:_render(if self._isOpen then "animate" else "instant")
-
     valueEvents.changed(self, skipCallback)
     if not skipCallback then
         self:_fireCallback()
         self.window:_persist(self)
     end
 end
-
 function ColorPicker:SetAlpha(alpha, skipCallback)
     self.alpha = clamp01(if type(alpha) == "number" then alpha else self.alpha)
     self:_render(if self._isOpen then "animate" else "instant")
-
     valueEvents.changed(self, skipCallback)
     if not skipCallback then
         self:_fireCallback()
         self.window:_persist(self)
     end
 end
-
 -- Persistence: RRGGBB plus an alpha byte (AA) so alpha round-trips.
 function ColorPicker:_serialize()
     return self.value:ToHex() .. string.format("%02x", math.clamp(math.round((self.alpha or 1) * 255), 0, 255))
 end
-
 -- Restore colour + alpha from that hex. Old 6-char configs (no alpha byte) still load. Alpha is
 -- set silently first so the Set fires the callback just once, with the final colour and alpha.
 function ColorPicker:_deserialize(raw)
@@ -2749,7 +2352,6 @@ function ColorPicker:_deserialize(raw)
         alpha = (tonumber(hex:sub(7, 8), 16) or 255) / 255
         hex = hex:sub(1, 6)
     end
-
     -- resolve the colour before applying anything: fromHex throws on a malformed string, and
     -- an alpha set first would stick while the colour fell back to the default
     local ok, color = pcall(Color3.fromHex, hex)
@@ -2761,7 +2363,6 @@ function ColorPicker:_deserialize(raw)
     end
     self:Set(color)
 end
-
 function ColorPicker:_setShown(shown, animate)
     local w = self.window
     if shown then
@@ -2779,24 +2380,17 @@ function ColorPicker:_setShown(shown, animate)
         end
     end
 end
-
 moveable(ColorPicker)
 lockable(ColorPicker)
-
 return ColorPicker
-
-
 end
-
 __ensureNode("Rayfield/components/console")
 __factories["Rayfield/components/console"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- A monospaced block for code or log output. It holds the height it's given and scrolls inside
 -- itself, so a console that fills up doesn't push the rest of the page down the screen.
 --
@@ -2804,18 +2398,14 @@ __factories["Rayfield/components/console"] = function(script, require)
 -- fixed-height scroller gets clamped to one viewport, and the canvas then has nothing to
 -- scroll. A row each keeps every label short enough that its own height is never the thing
 -- being clamped, and the list layout measures the canvas for us.
-
 local Console = {}
 Console.__index = Console
 Console.__type = "Console"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local moveable = require(utility.moveable)
 local locale = require(utility.locale)
-
 local defaultHeight = 120
 local minHeight = 48
 local titleHeight = 24 -- the row the name sits on, when there is one
@@ -2823,28 +2413,22 @@ local padding = 17
 local textPadding = 12 -- inside the panel; log output sits close to its edge
 local textSize = 12
 local lineHeight = 1.25 -- dense, the way a real log reads
-
 -- How many lines the block keeps. Past this the oldest roll off the top, so a console left
 -- running all session cant grow without end.
 local defaultMaxLines = 200
-
 -- Monospace, so columns line up. Not the brand font: this is output, not copy.
 local monoFont = Font.fromEnum(Enum.Font.Code)
-
 function Console.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
         name = properties.name or properties.Name,
         description = properties.description or properties.Description,
-
         height = math.max(tonumber(properties.height or properties.Height) or defaultHeight, minHeight),
         -- a log pins itself to the newest line; a code sample stays where you left it
         follow = properties.follow or properties.Follow or false,
         maxLines = math.max(tonumber(properties.maxLines or properties.MaxLines) or defaultMaxLines, 1),
-
         lines = {},
         -- Pooled and recycled in a ring. Appending at capacity rewrites one label and gives it
         -- the next LayoutOrder, so a line costs the same whether the buffer holds ten or a
@@ -2854,17 +2438,13 @@ function Console.new(tab, properties)
         nextOrder = 1,
         textDirty = true,
     }, Console)
-
     self:_build()
     self:_setLines(properties.text or properties.Text or "")
-
     if self.description then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     return self
 end
-
 -- The body as one string. Built on demand: joining every line on each append would put an O(n)
 -- cost on the one path that has to stay cheap.
 function Console:Get(): string
@@ -2874,11 +2454,9 @@ function Console:Get(): string
     end
     return self.text
 end
-
 -- Split a body into lines and keep only the newest maxLines of them.
 function Console:_setLines(text)
     text = if type(text) == "string" then text else tostring(text)
-
     table.clear(self.lines)
     if text ~= "" then
         for line in string.gmatch(text .. "\n", "([^\n]*)\n") do
@@ -2888,7 +2466,6 @@ function Console:_setLines(text)
     self:_trim()
     self:_flush()
 end
-
 -- Drop from the front until the buffer fits. table.move rather than repeated table.remove, so
 -- a burst of output doesn't turn into a quadratic shuffle.
 function Console:_trim()
@@ -2901,7 +2478,6 @@ function Console:_trim()
         self.lines[index] = nil
     end
 end
-
 -- A row for a line. Created once and then recycled; the pool never exceeds maxLines.
 function Console:_makeLabel()
     return self.window:Create("TextLabel", {
@@ -2916,24 +2492,19 @@ function Console:_makeLabel()
         TextWrapped = true,
         LineHeight = lineHeight,
         RichText = false, -- it's output; angle brackets are text, not markup
-
         -- a line added after the reveal comes in at whatever the rest are already at
         TextTransparency = self._textTransparency or 1,
-
         Parent = self.scroll,
     }, { TextColor3 = "ContentColor" })
 end
-
 -- a blank line still has to take a row, and an empty label collapses to nothing
 local function rowText(line: string): string
     return if line == "" then " " else line
 end
-
 -- Rebuild every row from the buffer. Only the paths that replace the whole body use this;
 -- Append has its own O(1) route below.
 function Console:_flush()
     self.textDirty = true
-
     for index, line in self.lines do
         local label = self.lineLabels[index]
         if not label then
@@ -2944,21 +2515,17 @@ function Console:_flush()
         label.Text = rowText(line)
         label.Visible = true
     end
-
     for index = #self.lines + 1, #self.lineLabels do
         self.lineLabels[index].Visible = false
     end
-
     self.head = 1
     self.nextOrder = #self.lines + 1
     self:_follow()
 end
-
 -- One line, one label write. At capacity the oldest row is recycled into the newest position
 -- rather than every row shuffling up, so the cost doesn't grow with the buffer.
 function Console:_pushLine(line: string)
     self.textDirty = true
-
     if #self.lines < self.maxLines then
         table.insert(self.lines, line)
         local index = #self.lines
@@ -2973,64 +2540,49 @@ function Console:_pushLine(line: string)
         self.nextOrder += 1
         return
     end
-
     -- full: drop the oldest line and hand its row to the newest one. table.move rather than
     -- table.remove so the shift is one bulk copy instead of a per-element slide.
     table.move(self.lines, 2, #self.lines, 1)
     self.lines[#self.lines] = line
-
     local label = self.lineLabels[self.head]
     label.LayoutOrder = self.nextOrder
     label.Text = rowText(line)
     label.Visible = true
-
     self.nextOrder += 1
     self.head = (self.head % #self.lineLabels) + 1
 end
-
 function Console:_build()
     local top = if self.name then titleHeight else 0
-
     self.main = self.window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, self.height + top + padding * 2),
         BorderSizePixel = 0,
         Name = self.name or "Console",
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
-
     if self.name then
         self.container = self.window:Create("Frame", {
             Size = UDim2.new(1, -padding * 2, 0, 16),
             Position = UDim2.new(0, padding, 0, padding),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
-
             Parent = self.main,
         })
-
         self.title = self.window:Create("TextLabel", {
             Text = locale.t(self.name),
-
             Size = UDim2.fromScale(1, 1),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             TextSize = 16,
             TextXAlignment = Enum.TextXAlignment.Left,
-
             -- Animation
             TextTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { TextColor3 = "ContentColor", FontFace = "Font" })
     end
-
     -- The inset panel the text scrolls inside. Darker than the element it sits on, the way a
     -- terminal reads against the window around it.
     self.panel = self.window:Create("Frame", {
@@ -3039,25 +2591,18 @@ function Console:_build()
         Size = UDim2.new(1, -padding * 2, 0, self.height),
         BorderSizePixel = 0,
         ClipsDescendants = true,
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     }, { BackgroundColor3 = "StatBackground" })
-
     self.window:Create("UICorner", {
         Parent = self.panel,
     }, { CornerRadius = "ElementCornerRadius" })
-
     self.panelStroke = self.window:Create("UIStroke", {
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-
         -- Animation
         Transparency = 1, -- In = 0.9
-
         Parent = self.panel,
     }, { Color = "SurfaceStroke" })
-
     self.scroll = self.window:Create("ScrollingFrame", {
         Size = UDim2.new(1, -textPadding * 2, 1, -textPadding * 2),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -3068,23 +2613,18 @@ function Console:_build()
         CanvasSize = UDim2.new(0, 0, 0, 0),
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.Y,
-
         Parent = self.panel,
     })
-
     -- the layout is what measures the canvas, so the rows themselves can stay simple
     self.scrollLayout = self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Vertical,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         VerticalAlignment = Enum.VerticalAlignment.Top,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.scroll,
     })
-
     self:_watchCanvas()
 end
-
 -- Pin to the bottom. Asking for a position past the end is fine: Roblox clamps it to the real
 -- maximum, which saves working out the viewport height ourselves.
 function Console:_pin()
@@ -3094,7 +2634,6 @@ function Console:_pin()
     end
     scroll.CanvasPosition = Vector2.new(0, scroll.AbsoluteCanvasSize.Y)
 end
-
 function Console:_follow()
     if not self.follow then
         return
@@ -3104,7 +2643,6 @@ function Console:_follow()
         self:_pin()
     end)
 end
-
 -- The canvas only settles a frame or two after the rows change, so pinning once on Append is a
 -- race. The layout's content size is the thing that actually moves, so follow that instead.
 function Console:_watchCanvas()
@@ -3114,12 +2652,10 @@ function Console:_watchCanvas()
         end
     end)
 end
-
 -- Replace the whole body.
 function Console:Set(text)
     self:_setLines(text)
 end
-
 -- Add a line to the end, the way a console does. Once the buffer is full the oldest line rolls
 -- off the top, so what you see is always the newest output.
 function Console:Append(line)
@@ -3129,12 +2665,10 @@ function Console:Append(line)
     end
     self:_follow()
 end
-
 function Console:Clear()
     table.clear(self.lines)
     self:_flush()
 end
-
 -- Put the body on the clipboard, where the executor gives us one. Returns whether it landed.
 function Console:Copy(): boolean
     local clipboard = (getgenv and getgenv().setclipboard) or setclipboard
@@ -3143,7 +2677,6 @@ function Console:Copy(): boolean
     end
     return (pcall(clipboard, self:Get()))
 end
-
 -- Change how tall the block stands. The panel takes the height; the element grows around it.
 function Console:SetHeight(height)
     self.height = math.max(tonumber(height) or defaultHeight, minHeight)
@@ -3151,21 +2684,17 @@ function Console:SetHeight(height)
     self.panel.Size = UDim2.new(1, -padding * 2, 0, self.height)
     self.main.Size = UDim2.new(1, -20, 0, self.height + top + padding * 2)
 end
-
 function Console:_setShown(shown, animate)
     local w = self.window
-
     -- no icon and (usually) no title, so the shared reveal doesn't fit; drive the parts directly
     w:_reveal(self.main, { BackgroundTransparency = if shown then w.theme.ElementTransparency or 0 else 1 }, animate)
     w:_reveal(self.stroke, { Transparency = if shown then w.theme.ElementStrokeTransparency else 1 }, animate)
     w:_reveal(self.panel, { BackgroundTransparency = if shown then 0 else 1 }, animate)
     w:_reveal(self.panelStroke, { Transparency = if shown then 0.9 else 1 }, animate)
-
     self._textTransparency = if shown then 0.15 else 1
     for _, label in self.lineLabels do
         w:_reveal(label, { TextTransparency = self._textTransparency }, animate)
     end
-
     if self.title then
         w:_reveal(self.title, { TextTransparency = if shown then 0 else 1 }, animate)
     end
@@ -3173,7 +2702,6 @@ function Console:_setShown(shown, animate)
         w:_reveal(self.descriptor.titleLabel, { TextTransparency = if shown then 0.7 else 1 }, animate)
     end
 end
-
 function Console:Remove()
     if self.Destroy then
         self:Destroy()
@@ -3184,31 +2712,22 @@ function Console:Remove()
     end
     self.main:Destroy()
 end
-
 moveable(Console)
-
 return Console
-
-
 end
-
 __ensureNode("Rayfield/components/custom")
 __factories["Rayfield/components/custom"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local utility = script.Parent.Parent.utility
 local events = require(utility.valueEvents)
 local lifecycle = require(script.Parent.element)
-
 local Custom = {}
 Custom.__index = Custom
 Custom.__type = "Custom"
-
 -- The frame belongs to the tab. The renderer owns its contents and may return
 -- a cleanup function for resources outside that subtree.
 function Custom.new(tab, props)
@@ -3250,7 +2769,6 @@ function Custom.new(tab, props)
     self.window:_registerControl(self)
     return self
 end
-
 function Custom:Connect(signal, callback)
     return self.window:ConnectFor(self, signal, function(...)
         if not self.locked and not self.tab.locked and not self._destroyed then
@@ -3258,13 +2776,11 @@ function Custom:Connect(signal, callback)
         end
     end)
 end
-
 function Custom:_refreshTheme()
     if self.update then
         self.update(self.main, self.value, self.window.theme)
     end
 end
-
 function Custom:Set(value, silent)
     if self._destroyed or type(value) ~= type(self.value) or value == self.value then
         return
@@ -3279,56 +2795,42 @@ function Custom:Set(value, silent)
         self.window:_persist(self)
     end
 end
-
 function Custom:_setShown(shown)
     self._customShown = shown
     self.main.Visible = shown and self._effectiveVisible ~= false
 end
-
 require(utility.lockable)(Custom)
 require(utility.moveable)(Custom)
 return Custom
-
-
 end
-
 __ensureNode("Rayfield/components/descriptor")
 __factories["Rayfield/components/descriptor"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Descriptor = {}
 Descriptor.__index = Descriptor
 Descriptor.__type = "Descriptor"
-
 local locale = require(script.Parent.Parent.utility.locale)
-
 function Descriptor.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
         description = properties.description or properties.Description or "",
     }, Descriptor)
-
     self.main = self.window:Create("Frame", {
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         Size = UDim2.new(1, -30, 0, 0),
-
         Parent = self.tab.tabPage,
     })
-
     self.window:Create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = self.main,
     })
-
     self.titleLabel = self.window:Create("TextLabel", {
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
@@ -3338,13 +2840,10 @@ function Descriptor.new(tab, properties)
         TextSize = 12,
         TextWrapped = true,
         TextXAlignment = Enum.TextXAlignment.Left,
-
         -- Animation
         TextTransparency = 1, -- In = 0.7
-
         Parent = self.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- Bottom spacing
     self.window:Create("Frame", {
         BackgroundTransparency = 1,
@@ -3353,53 +2852,39 @@ function Descriptor.new(tab, properties)
         Size = UDim2.fromOffset(0, 15),
         Parent = self.main,
     })
-
     return self
 end
-
 return Descriptor
-
-
 end
-
 __ensureNode("Rayfield/components/divider")
 __factories["Rayfield/components/divider"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- A rule across the page. A Section groups by naming what follows it, so breaking a page into
 -- parts meant giving every part a heading whether it wanted one or not. This breaks without
 -- saying anything, takes a word in the middle when there is one worth saying, and with no line
 -- at all is simply room, which nothing else offered either.
-
 local Divider = {}
 Divider.__index = Divider
 Divider.__type = "Divider"
-
 local moveable = require(script.Parent.Parent.utility.moveable)
 local locale = require(script.Parent.Parent.utility.locale)
-
 local lineThickness = 1
 local defaultSpacing = 12
 local labelGap = 10
 local labelHeight = 14
 local textSize = 12
-
 -- Faint on purpose. A rule is there to be noticed only when looked for; anything heavier reads
 -- as a border and starts competing with the element strokes either side of it.
 local lineShown = 0.88
 local labelShown = 0.55
-
 function Divider.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local spacing = properties.spacing or properties.Spacing
     local text = properties.text or properties.Text
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -3409,39 +2894,30 @@ function Divider.new(tab, properties)
         -- divider for and the only way to get it
         line = properties.line ~= false and properties.Line ~= false,
     }, Divider)
-
     self.main = self.window:Create("Frame", {
         Size = UDim2.new(1, -40, 0, 0),
         BorderSizePixel = 0,
         Name = "Divider",
         BackgroundTransparency = 1,
-
         Parent = self.tab.tabPage,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         Padding = UDim.new(0, labelGap),
         SortOrder = Enum.SortOrder.LayoutOrder,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
-
         Parent = self.main,
     })
-
     if self.line then
         self.left = self:_buildHalf(1)
     end
-
     if self.text ~= "" then
         self:_buildLabel()
     end
-
     self:_applyHeight()
-
     return self
 end
-
 -- One side of the rule. The halves share whatever the label leaves, so the line stays centred
 -- whatever the word in the middle is.
 function Divider:_buildHalf(order)
@@ -3449,22 +2925,16 @@ function Divider:_buildHalf(order)
         Size = UDim2.new(0, 0, 0, lineThickness),
         BorderSizePixel = 0,
         LayoutOrder = order,
-
         -- Animation
         BackgroundTransparency = 1, -- In = lineShown
-
         Parent = self.main,
     }, { BackgroundColor3 = "ContentColor" })
-
     self.window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Fill,
-
         Parent = rule,
     })
-
     return rule
 end
-
 -- The word in the middle and the far half it splits the rule into, built the first time one is
 -- wanted. A plain rule is a single span with nothing to write to, so a divider that gains a
 -- word later grows the parts then rather than every rule carrying ones it never shows.
@@ -3478,25 +2948,20 @@ function Divider:_buildLabel()
         TextSize = textSize,
         TextXAlignment = Enum.TextXAlignment.Center,
         LayoutOrder = 2,
-
         -- Animation
         TextTransparency = 1, -- In = labelShown
-
         Parent = self.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     if self.line then
         self.right = self:_buildHalf(3)
     end
 end
-
 -- Spacing is the room above and below, so the height is that twice over plus whatever sits
 -- between: a label if there is one, the rule if not, nothing at all on a spacer.
 function Divider:_applyHeight()
     local content = if self.text ~= "" then labelHeight elseif self.line then lineThickness else 0
     self.main.Size = UDim2.new(1, -40, 0, self.spacing * 2 + content)
 end
-
 -- Swap the word in the middle, or clear it with "". A divider built without one builds its
 -- label here on the first call, so this always lands.
 --
@@ -3505,21 +2970,17 @@ end
 -- would be undone by the next language change.
 function Divider:Set(text)
     self.text = if text ~= nil then tostring(text) else ""
-
     if self.text ~= "" and not self.title then
         self:_buildLabel()
-
         -- built after the page was revealed, so it has to be brought in on its own or it stays
         -- fully transparent
         if not self.window.hidden then
             self:_setShown(true, true)
         end
     end
-
     -- nothing to write to only when there is nothing to write, which is the state asked for
     if self.title then
         self.window:_bindLocale(self.title, "Text", self.text)
-
         -- clearing the word closes the rule back up. The halves sit either side of the label
         -- with a gap between them, so hiding the label alone leaves that gap in the middle of
         -- the line. The layout skips what it cannot see, so dropping the far half leaves the
@@ -3530,53 +2991,38 @@ function Divider:Set(text)
             self.right.Visible = named
         end
     end
-
     self:_applyHeight()
 end
-
 function Divider:_setShown(shown, animate)
     local w = self.window
     local ruleTransparency = if shown then lineShown else 1
-
     w:_reveal(self.left, { BackgroundTransparency = ruleTransparency }, animate)
     w:_reveal(self.right, { BackgroundTransparency = ruleTransparency }, animate)
     w:_reveal(self.title, { TextTransparency = if shown then labelShown else 1 }, animate)
 end
-
 moveable(Divider)
-
 return Divider
-
-
 end
-
 __ensureNode("Rayfield/components/drag")
 __factories["Rayfield/components/drag"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Drag = {}
 Drag.__index = Drag
 Drag.__type = "Drag"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local constants = require(utility.constants)
-
 function Drag.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
     }, Drag)
-
     -- Drag Point
     self.drag = self.window:Create("Frame", {
         BackgroundTransparency = 1,
@@ -3586,57 +3032,43 @@ function Drag.new(window, properties)
         -- first open too (Show/minimise recompute the same way against self.size)
         Position = UDim2.new(0.5, 0, 0.5, self.window.size.Y.Offset / 2 + 15),
         ZIndex = constants.zIndex.drag,
-
         -- Animation
         Visible = false, -- In = true
-
         Parent = self.window.screenGui,
     })
-
     self.dragCosmetic = self.window:Create("Frame", {
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.3),
         ZIndex = constants.zIndex.drag,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0.7
         Size = UDim2.fromOffset(0, 4), -- In = 100, 4
-
         Parent = self.drag,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 20),
-
         Parent = self.dragCosmetic,
     })
-
     -- White glow behind the drag bar
     self.window:CreateGlow(self.dragCosmetic, Color3.fromRGB(255, 255, 255), 10, 0.5)
-
     self.dragInteract = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
         TextTransparency = 1,
         ZIndex = constants.zIndex.drag,
-
         Parent = self.drag,
     })
-
     local dragging = nil
     local relative = nil
-
     -- main.Position offsets live in a space shifted from AbsolutePosition by the gui inset,
     -- even though the ScreenGui ignores inset. so the drag target has to add the inset back
     -- or the window lands ~inset px too high (measured in play: without it, jumps up ~58px).
     local offset = Vector2.zero
     local screenGui = self.window.screenGui
-
     if screenGui and screenGui.IgnoreGuiInset then
         offset = variables.guiService:GetGuiInset()
     end
-
     local function pointerPosition()
         if dragging.UserInputType == Enum.UserInputType.Touch then
             local position = dragging.Position
@@ -3644,12 +3076,10 @@ function Drag.new(window, properties)
         end
         return variables.userInputService:GetMouseLocation()
     end
-
     -- main sits at the cursor target, the drag bar hangs under its bottom edge
     local function getTargets()
         local position = pointerPosition() + relative + offset
         local x, y = position.X, position.Y
-
         -- keepOnScreen: clamp the centre so it cant be pulled off screen
         if self.window.settings and self.window.settings.keepOnScreen then
             local size = self.window.main.AbsoluteSize
@@ -3660,12 +3090,10 @@ function Drag.new(window, properties)
             x = math.clamp(x, halfX + margin, math.max(halfX + margin, screen.X - halfX - margin))
             y = math.clamp(y, halfY + margin, math.max(halfY + margin, screen.Y - halfY - margin))
         end
-
         local mainTarget = UDim2.fromOffset(x, y)
         local dragTarget = UDim2.fromOffset(x, y + (self.window.main.Size.Y.Offset / 2 + 15))
         return mainTarget, dragTarget
     end
-
     self.window:Connect(self.drag.MouseEnter, function()
         if not dragging and not self.window.hidden then
             self.window:_transition(
@@ -3675,7 +3103,6 @@ function Drag.new(window, properties)
             )
         end
     end)
-
     self.window:Connect(self.drag.MouseLeave, function()
         if not dragging and not self.window.hidden then
             self.window:_transition(
@@ -3685,7 +3112,6 @@ function Drag.new(window, properties)
             )
         end
     end)
-
     -- Letting go, however it happens: the button coming up, the client losing focus, or the
     -- window going away out from under the grab. Only settle the bar back into line when
     -- theres something to look at, otherwise theres a tween to fight.
@@ -3697,13 +3123,11 @@ function Drag.new(window, properties)
             dragging = nil
             return
         end
-
         self.window:_transition(
             self.dragCosmetic,
             TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
             { Size = UDim2.new(0, 100, 0, 4), BackgroundTransparency = 0.7 }
         )
-
         -- main lags while dragging, so settle both into line on release
         local settle = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
         local mainTarget, dragTarget = getTargets()
@@ -3711,26 +3135,21 @@ function Drag.new(window, properties)
         self.window:_transition(self.window.main, settle, { Position = mainTarget })
         self.window:_transition(self.drag, settle, { Position = dragTarget })
     end
-
     self.window:Connect(self.dragInteract.InputBegan, function(input, processed)
         if processed or dragging then
             return
         end
-
         local inputType = input.UserInputType.Name
         if inputType == "MouseButton1" or inputType == "Touch" then
             -- a grab started mid-reveal would fight the tween thats still moving the window
             if not self.window:_interactive() then
                 return
             end
-
             dragging = input
-
             -- refetch in case the inset changed (e.g. topbar toggled) since construction
             if screenGui and screenGui.IgnoreGuiInset then
                 offset = variables.guiService:GetGuiInset()
             end
-
             relative = self.window.main.AbsolutePosition
                 + self.window.main.AbsoluteSize * self.window.main.AnchorPoint
                 - pointerPosition()
@@ -3743,7 +3162,6 @@ function Drag.new(window, properties)
             end
         end
     end)
-
     self.window:Connect(variables.userInputService.InputEnded, function(input)
         if
             dragging
@@ -3758,21 +3176,17 @@ function Drag.new(window, properties)
             releaseDrag()
         end
     end)
-
     -- alt-tabbing with the button still down never delivers InputEnded, so without this the
     -- grab stays armed and the window snaps to the cursor the moment youre back
     self.window:Connect(variables.userInputService.WindowFocusReleased, releaseDrag)
-
     -- exponential smoothing per frame instead of a new tween each frame. constant is the
     -- fraction of the gap left after 1s, so smaller = snappier. main lags, the bar tracks tight
     local mainRemaining = 1e-7
     local barRemaining = 1e-60
-
     self.window:Connect(variables.runService.RenderStepped, function(dt)
         if not dragging then
             return
         end
-
         if
             dragging.UserInputState == Enum.UserInputState.Cancel
             or dragging.UserInputState == Enum.UserInputState.End
@@ -3780,51 +3194,38 @@ function Drag.new(window, properties)
             releaseDrag()
             return
         end
-
         -- hidden or mid-animation means the grab went stale under us, so drop it here rather
         -- than let it wake up later and yank the window to wherever the cursor drifted
         if not self.window:_interactive() then
             releaseDrag()
             return
         end
-
         local mainTarget, dragTarget = getTargets()
-
         if self.window.settings.reducedMotion then
             self.window.main.Position = mainTarget
             self.drag.Position = dragTarget
             return
         end
-
         self.window.main.Position = self.window.main.Position:Lerp(mainTarget, 1 - mainRemaining ^ dt)
         self.drag.Position = self.drag.Position:Lerp(dragTarget, 1 - barRemaining ^ dt)
     end)
-
     return self
 end
-
 return Drag
-
-
 end
-
 __ensureNode("Rayfield/components/dropdown")
 __factories["Rayfield/components/dropdown"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Dropdown = {}
 Dropdown.__index = Dropdown
 Dropdown.__type = "Dropdown"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local valueEvents = require(utility.valueEvents)
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
@@ -3834,25 +3235,20 @@ local locale = require(utility.locale)
 local hapticEngine = require(utility.HapticEngine)
 local windowSizing = require(utility.windowSizing)
 local lockable = require(utility.lockable)
-
 local chevronIcon = constants.icons.chevron
 local checkIcon = constants.icons.check
 local dotIcon = constants.icons.dot
 local searchIconAsset = constants.icons.search
-
 -- Per-corner radii: an option's edge is rounded when nothing sits next to it, sharp otherwise
 local roundRadius = UDim.new(0, 12)
 local flatRadius = UDim.new(0, 7)
-
 local searchCollapsedHeight = 30
 local searchExpandedHeight = 38
-
 -- Option row geometry. The open height is added up from these, so a cap written as a bare
 -- number cant drift out of step with the rows its meant to be counting.
 local optionHeight = 38
 local optionGap = 5
 local listPadding = 2 -- above and below the rows, so the first and last strokes clear the clip
-
 -- Everything the card owes around its rows: the header pill it sits under, the gap between
 -- them, and its own padding.
 local headerHeight = 41
@@ -3860,24 +3256,19 @@ local headerGap = 6
 local cardPaddingTop = 7
 local cardPaddingBottom = 6
 local cardPadding = cardPaddingTop + cardPaddingBottom
-
 -- Most rows we'll ever show at once. Past this the list scrolls rather than the card growing.
 local maxVisibleOptions = 4
-
 -- Keep short lists ready to open. Longer lists can cost hundreds of instances
 -- before the player has even visited their tab.
 local eagerOptionLimit = 32
-
 -- The row of bulk actions a multi-select card carries above its list.
 local actionsHeight = 22
 local hintTween = TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local hoverTween = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- How visible the scrollbar is while there is list left to reach. Faint on purpose: it is there
 -- to say the list carries on, not to be furniture.
 local scrollbarShown = 0.4
 local searchTween = TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
 local function dedupStrings(arr)
     local seen = {}
     local out = {}
@@ -3889,7 +3280,6 @@ local function dedupStrings(arr)
     end
     return out
 end
-
 local function normalizeValue(value, multi)
     if value == nil then
         return {}
@@ -3906,7 +3296,6 @@ local function normalizeValue(value, multi)
     end
     return {}
 end
-
 -- The visible selection is always the intent narrowed to options that currently exist.
 local function intersectWithOptions(value, options)
     local out = {}
@@ -3917,7 +3306,6 @@ local function intersectWithOptions(value, options)
     end
     return out
 end
-
 local function sameSelection(a, b)
     if #a ~= #b then
         return false
@@ -3929,13 +3317,10 @@ local function sameSelection(a, b)
     end
     return true
 end
-
 function Dropdown.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local options = properties.options or properties.Options or {}
     local multiSelect = properties.multiSelect or properties.MultiSelect or properties.MultipleOptions or false
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -3943,7 +3328,6 @@ function Dropdown.new(tab, properties)
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
         forgetState = properties.forgetState or properties.ForgetState or tab.forgetState, -- dont save config for this element if true.
-
         flag = properties.flag
             or properties.Flag
             or (
@@ -3951,9 +3335,7 @@ function Dropdown.new(tab, properties)
                     and functions.deriveFlagFromName(properties.name or properties.Name or "Dropdown")
                 or nil
             ),
-
         callback = properties.callback or properties.Callback or function() end,
-
         options = dedupStrings(options),
         multiSelect = multiSelect,
         placeholderText = locale.resolve(properties.placeholder or properties.Placeholder or "None"),
@@ -3961,19 +3343,15 @@ function Dropdown.new(tab, properties)
             properties.value or properties.Value or properties.currentOption or properties.CurrentOption,
             multiSelect
         ),
-
         _isOpen = false,
         _optionFrames = {},
     }, Dropdown)
-
     -- Remember the full intent so a selection survives options that only load later (via
     -- Refresh), while self.value stays narrowed to options that currently exist.
     self._desiredValue = self.value
     self.value = intersectWithOptions(self.value, self.options)
-
     -- Register as a saveable control if flagged
     self.window:_registerControl(self)
-
     -- Outer wrapper: transparent, just holds the two cards and animates its height
     -- open <-> closed. It does not clip: a UIStroke is drawn outside the frame it belongs to,
     -- and both cards fill this exactly, so a clip here takes the border off both of them. The
@@ -3983,10 +3361,8 @@ function Dropdown.new(tab, properties)
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundTransparency = 1,
-
         Parent = self.tab.tabPage,
     })
-
     -- Header card: the always-visible pill (icon + title + selected value + chevron)
     self.top = self.window:Create("Frame", {
         Size = UDim2.new(1, 0, 0, 41),
@@ -3995,19 +3371,15 @@ function Dropdown.new(tab, properties)
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BackgroundTransparency = 1,
         ZIndex = 1,
-
         Parent = self.main,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     -- the same stroke every other element gets. The panel below keeps the tinted one, so the
     -- card only stops matching its neighbours once it's actually open.
     self.stroke = self.window:StyleElementBody(self.top)
     self.hoverOverlay = self.window:CreateHoverOverlay(self.top)
     self.flashTarget = self.top -- main is a transparent wrapper, so the error-flash tints the pill
-
     self.container = self.window:Create("Frame", {
         BorderSizePixel = 0,
-
         Parent = self.top,
         Size = UDim2.new(0, 170, 0, 16),
         Position = UDim2.new(0, 20, 0.5, 0),
@@ -4015,35 +3387,28 @@ function Dropdown.new(tab, properties)
         BackgroundTransparency = 1,
         ZIndex = 5,
     })
-
     self.containerLayout = self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
             Size = UDim2.fromOffset(16, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             -- Animation
             ImageTransparency = 1, -- In = 0
-
             ZIndex = 5,
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         -- Configurables
         Text = locale.t(self.name),
-
         Size = UDim2.fromOffset(150, 16),
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
@@ -4052,14 +3417,11 @@ function Dropdown.new(tab, properties)
         TextXAlignment = Enum.TextXAlignment.Left,
         TextWrapped = true,
         LayoutOrder = 1,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         ZIndex = 5,
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self.selectedLabel = self.window:Create("TextLabel", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -41, 0.5, 0),
@@ -4069,14 +3431,11 @@ function Dropdown.new(tab, properties)
         TextSize = 15,
         TextXAlignment = Enum.TextXAlignment.Right,
         TextWrapped = true,
-
         -- Animation
         TextTransparency = 1, -- In = 0.5
-
         ZIndex = 5,
         Parent = self.top,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self.chevron = self.window:Create("ImageLabel", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -18, 0.5, 0),
@@ -4085,14 +3444,11 @@ function Dropdown.new(tab, properties)
         BackgroundTransparency = 1,
         Image = "rbxassetid://" .. tostring(chevronIcon),
         Rotation = 180,
-
         -- Animation
         ImageTransparency = 1, -- In = 0.5
-
         ZIndex = 5,
         Parent = self.top,
     }, { ImageColor3 = "ContentColor" })
-
     -- Covers only the header, so option clicks in the open panel below don't hit it.
     self.interact = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
@@ -4103,10 +3459,8 @@ function Dropdown.new(tab, properties)
         TextTransparency = 1,
         ZIndex = 10,
         AutoButtonColor = false,
-
         Parent = self.main,
     })
-
     -- Options card: a second (full-width) pill below the header, revealed as the wrapper
     -- grows. Anchored to the wrapper's bottom (top edge sits 6px under the header), and it
     -- clips its own contents: collapsed it is zero height, so the search bar and the list are
@@ -4119,14 +3473,10 @@ function Dropdown.new(tab, properties)
         ClipsDescendants = true,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         ZIndex = 1,
-
         BackgroundTransparency = 1, -- Open = ElementTransparency
-
         Parent = self.main,
     })
-
     self.panelStroke = self.window:StyleElementPanel(self.panel)
-
     -- The card stacks the search bar over the list. The search bar is always present in
     -- the layout (it just grows/shrinks), so the gap under it is stable; the list is a
     -- flex-fill item, so it takes whatever height is left and slides down as search grows.
@@ -4136,20 +3486,15 @@ function Dropdown.new(tab, properties)
         VerticalAlignment = Enum.VerticalAlignment.Top,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.panel,
     })
-
     self.window:Create("UIPadding", {
         PaddingTop = UDim.new(0, cardPaddingTop),
         PaddingBottom = UDim.new(0, cardPaddingBottom),
-
         Parent = self.panel,
     })
-
     self:_buildSearch()
     self:_buildActions()
-
     self.list = self.window:Create("ScrollingFrame", {
         Active = true,
         Size = UDim2.new(1, 0, 0, 0), -- height comes from the UIFlexItem below
@@ -4164,47 +3509,37 @@ function Dropdown.new(tab, properties)
         ScrollingDirection = Enum.ScrollingDirection.Y,
         LayoutOrder = 3,
         ZIndex = 1,
-
         Parent = self.panel,
     })
-
     self.window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Fill,
-
         Parent = self.list,
     })
-
     self.window:ConnectFor(self, self.list:GetPropertyChangedSignal("CanvasPosition"), function()
         self:_syncScrollHint()
     end)
     self.window:ConnectFor(self, self.list:GetPropertyChangedSignal("AbsoluteCanvasSize"), function()
         self:_syncScrollHint()
     end)
-
     -- the card opens on a tween, so the list is still its collapsed height when _open asks. Its
     -- window height is the other half of "is there more below", and without watching it the
     -- scrollbar stays hidden until something else happens to trigger a sync.
     self.window:ConnectFor(self, self.list:GetPropertyChangedSignal("AbsoluteWindowSize"), function()
         self:_syncScrollHint()
     end)
-
     self.listLayout = self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         SortOrder = Enum.SortOrder.LayoutOrder,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
-
         Parent = self.list,
     })
-
     -- top as well as bottom: the list clips, and a row's stroke is drawn outside it, so the
     -- first row lost its top border to the clip edge without this
     self.window:Create("UIPadding", {
         PaddingTop = UDim.new(0, listPadding),
         PaddingBottom = UDim.new(0, listPadding),
-
         Parent = self.list,
     })
-
     -- Said when a search matches nothing. Without it the card is a search box over an empty
     -- space, which reads as broken rather than as no matches.
     self.emptyLabel = self.window:Create("TextLabel", {
@@ -4216,14 +3551,11 @@ function Dropdown.new(tab, properties)
         TextTransparency = 0.55,
         Visible = false,
         LayoutOrder = 1,
-
         Parent = self.list,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     local function isOptionSelected(name)
         return table.find(self.value, name) ~= nil
     end
-
     local function renderOptionState(data, animate)
         local selected = isOptionSelected(data.name)
         local bgT = if self._isOpen then (selected and 0.9 or 0.95) else 1
@@ -4231,9 +3563,7 @@ function Dropdown.new(tab, properties)
         -- Selected shows a bright check; unselected shows a faint dot
         local iconT = if self._isOpen then (selected and 0 or 0.7) else 1
         local strokeT = if self._isOpen then (selected and 0.85 or 0.93) else 1
-
         image.assign(data.checkIcon, "Image", if selected then checkIcon else dotIcon)
-
         if animate then
             local info = TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
             variables.tweenService:Create(data.frame, info, { BackgroundTransparency = bgT }):Play()
@@ -4247,7 +3577,6 @@ function Dropdown.new(tab, properties)
             data.stroke.Transparency = strokeT
         end
     end
-
     local function updateSelectedLabel()
         if self.multiSelect then
             local n = #self.value
@@ -4262,10 +3591,8 @@ function Dropdown.new(tab, properties)
             self.selectedLabel.Text = self.value[1] or self.placeholderText
         end
     end
-
     self._renderOptionState = renderOptionState
     self._updateSelectedLabel = updateSelectedLabel
-
     local function buildOption(optionName)
         local frame = self.window:Create("Frame", {
             Size = UDim2.new(1, -12, 0, optionHeight),
@@ -4273,25 +3600,20 @@ function Dropdown.new(tab, properties)
             -- set explicitly: the list sorts on LayoutOrder, and a reused row has to be able to
             -- take a new position without relying on the order it happened to be created in
             LayoutOrder = #self._optionFrames + 1,
-
             BackgroundTransparency = 1,
-
             Parent = self.list,
         }, { BackgroundColor3 = "DropdownHighlight" })
-
         -- Radius is driven by adjacency in _updateCorners (7 flat / 12 rounded)
         local corner = self.window:Create("UICorner", {
             CornerRadius = flatRadius,
             Parent = frame,
         })
-
         -- Subtle stroke, only shown on the selected option
         local optionStroke = self.window:Create("UIStroke", {
             Color = Color3.fromRGB(255, 255, 255),
             Transparency = 1, -- selected = 0.85
             Parent = frame,
         })
-
         local interact = self.window:Create("TextButton", {
             BackgroundTransparency = 1,
             Size = UDim2.fromScale(1, 1),
@@ -4300,7 +3622,6 @@ function Dropdown.new(tab, properties)
             ZIndex = 50,
             Parent = frame,
         })
-
         local container = self.window:Create("Frame", {
             AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.new(0, 14, 0.5, 0),
@@ -4310,7 +3631,6 @@ function Dropdown.new(tab, properties)
             ZIndex = 5,
             Parent = frame,
         })
-
         self.window:Create("UIListLayout", {
             Padding = UDim.new(0, 5),
             FillDirection = Enum.FillDirection.Horizontal,
@@ -4318,7 +3638,6 @@ function Dropdown.new(tab, properties)
             SortOrder = Enum.SortOrder.LayoutOrder,
             Parent = container,
         })
-
         local checkIcon = self.window:Create("ImageLabel", {
             Image = "rbxassetid://" .. tostring(checkIcon),
             Size = UDim2.fromOffset(16, 16),
@@ -4328,7 +3647,6 @@ function Dropdown.new(tab, properties)
             ZIndex = 5,
             Parent = container,
         }, { ImageColor3 = "ContentColor" })
-
         local title = self.window:Create("TextLabel", {
             Text = optionName,
             Size = UDim2.fromOffset(170, 16),
@@ -4342,7 +3660,6 @@ function Dropdown.new(tab, properties)
             ZIndex = 5,
             Parent = container,
         }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
         local data = {
             name = optionName,
             frame = frame,
@@ -4355,7 +3672,6 @@ function Dropdown.new(tab, properties)
             -- tracked per option so a rebuild tears them down with the frame
             connections = {},
         }
-
         table.insert(
             data.connections,
             self.window:ConnectFor(self, frame.MouseEnter, function()
@@ -4381,7 +3697,6 @@ function Dropdown.new(tab, properties)
                     :Play()
             end)
         )
-
         table.insert(
             data.connections,
             self.window:ConnectFor(self, frame.MouseLeave, function()
@@ -4407,7 +3722,6 @@ function Dropdown.new(tab, properties)
                     :Play()
             end)
         )
-
         table.insert(
             data.connections,
             self.window:ConnectFor(self, interact.MouseButton1Click, function()
@@ -4417,7 +3731,6 @@ function Dropdown.new(tab, properties)
                 end
                 hapticEngine.click()
                 local sel = isOptionSelected(data.name)
-
                 if not self.multiSelect then
                     if sel then
                         self:_close()
@@ -4435,45 +3748,34 @@ function Dropdown.new(tab, properties)
                         table.insert(self.value, data.name)
                     end
                 end
-
                 -- the visible selection is now the player's intent; a later Refresh must build
                 -- on this, not revert to whatever was restored before they touched it
                 self._desiredValue = table.clone(self.value)
-
                 for _, d in self._optionFrames do
                     renderOptionState(d, true)
                 end
-
                 updateSelectedLabel()
-
                 local position = table.find(self.options, optionName)
                 self.window:_siaUsed(
                     self,
                     "pick",
                     if position and #self.options > 1 then (position - 1) / (#self.options - 1) else 0
                 )
-
                 valueEvents.changed(self)
                 self.window:_runGuarded(self, self.callback, self:_callbackValue())
                 self.window:_persist(self)
-
                 if not self.multiSelect then
                     task.wait(0.1)
                     self:_close()
                 end
             end)
         )
-
         return data
     end
-
     self._buildOption = buildOption
-
     self:_ensureRows()
-
     updateSelectedLabel()
     self:_updateCorners()
-
     -- Function
     self.window:ConnectFor(self, self.interact.MouseButton1Click, function()
         hapticEngine.click()
@@ -4483,7 +3785,6 @@ function Dropdown.new(tab, properties)
             self:_open()
         end
     end)
-
     -- Hover feedback: overlay, title and stroke, the same lift Window:_wireElementHover gives
     -- every other element, colour included.
     self.window:ConnectFor(self, self.main.MouseEnter, function()
@@ -4501,7 +3802,6 @@ function Dropdown.new(tab, properties)
             })
             :Play()
     end)
-
     self.window:ConnectFor(self, self.main.MouseLeave, function()
         variables.tweenService:Create(self.title, hoverTween, { TextColor3 = self.window.theme.ContentColor }):Play()
         variables.tweenService:Create(self.hoverOverlay, hoverTween, { BackgroundTransparency = 1 }):Play()
@@ -4512,14 +3812,11 @@ function Dropdown.new(tab, properties)
             })
             :Play()
     end)
-
     if self.description then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     return self
 end
-
 -- Search bar: collapsed it's just the icon (centred, no bar); tapping expands it into a
 -- full field. It's always in the card's layout - only its height/fills animate - so the
 -- list below just flexes down as it grows.
@@ -4531,10 +3828,8 @@ function Dropdown:_callbackValue()
     end
     return self.value[1]
 end
-
 function Dropdown:_buildSearch()
     self._searchOpen = false
-
     self.searchbar = self.window:Create("Frame", {
         Name = "Search",
         Size = UDim2.new(1, -12, 0, searchCollapsedHeight),
@@ -4544,23 +3839,18 @@ function Dropdown:_buildSearch()
         LayoutOrder = 1,
         ClipsDescendants = false,
         ZIndex = 1,
-
         Parent = self.panel,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 12),
         Parent = self.searchbar,
     })
-
     self.searchStroke = self.window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Transparency = 1, -- expanded = 0.86
         Parent = self.searchbar,
     })
-
     self.searchShadow = self.window:CreateGlow(self.searchbar, Color3.fromRGB(255, 255, 255), 20, 1) -- expanded = 0.92
-
     -- Full-bar tap target: expands the bar while it's collapsed. Kept above the option
     -- hit-targets (ZIndex 50) so taps here never bleed through to an option under them.
     self.searchToggle = self.window:Create("TextButton", {
@@ -4571,7 +3861,6 @@ function Dropdown:_buildSearch()
         ZIndex = 51,
         Parent = self.searchbar,
     })
-
     self.searchInput = self.window:Create("TextBox", {
         Text = "",
         PlaceholderText = locale.t("Search..."),
@@ -4585,12 +3874,9 @@ function Dropdown:_buildSearch()
         TextEditable = false, -- enabled on expand
         Interactable = false, -- collapsed: let taps fall through to the toggle
         ZIndex = 52,
-
         TextTransparency = 1, -- expanded = 0.3
-
         Parent = self.searchbar,
     }, { TextColor3 = "ContentColor", FontFace = "Font", PlaceholderColor3 = "PlaceholderColor" })
-
     self.searchIcon = self.window:Create("ImageButton", {
         Image = "rbxassetid://" .. tostring(searchIconAsset),
         Size = UDim2.fromOffset(20, 20),
@@ -4600,12 +3886,9 @@ function Dropdown:_buildSearch()
         ScaleType = Enum.ScaleType.Fit,
         AutoButtonColor = false,
         ZIndex = 53,
-
         ImageTransparency = 1, -- In = 0.5
-
         Parent = self.searchbar,
     }, { ImageColor3 = "ContentColor" })
-
     self.window:ConnectFor(self, self.searchToggle.MouseButton1Click, function()
         if not self._searchOpen then
             self:_expandSearch()
@@ -4627,7 +3910,6 @@ function Dropdown:_buildSearch()
         end
     end)
 end
-
 function Dropdown:_expandSearch()
     if self._searchOpen then
         return
@@ -4635,7 +3917,6 @@ function Dropdown:_expandSearch()
     self._searchOpen = true
     self.searchInput.TextEditable = true
     self.searchInput.Interactable = true
-
     variables.tweenService
         :Create(
             self.searchbar,
@@ -4646,11 +3927,9 @@ function Dropdown:_expandSearch()
     variables.tweenService:Create(self.searchStroke, searchTween, { Transparency = 0.86 }):Play()
     variables.tweenService:Create(self.searchShadow, searchTween, { Transparency = 0.92 }):Play()
     variables.tweenService:Create(self.searchInput, searchTween, { TextTransparency = 0.3 }):Play()
-
     self:_resizeToOptions() -- the bar is taller now, so the card owes it the difference
     self.searchInput:CaptureFocus()
 end
-
 function Dropdown:_collapseSearch()
     if not self._searchOpen then
         return
@@ -4660,7 +3939,6 @@ function Dropdown:_collapseSearch()
     self.searchInput.Interactable = false
     self.searchInput:ReleaseFocus()
     self.searchInput.Text = "" -- fires the filter, showing everything again
-
     variables.tweenService
         :Create(
             self.searchbar,
@@ -4671,14 +3949,11 @@ function Dropdown:_collapseSearch()
     variables.tweenService:Create(self.searchStroke, searchTween, { Transparency = 1 }):Play()
     variables.tweenService:Create(self.searchShadow, searchTween, { Transparency = 1 }):Play()
     variables.tweenService:Create(self.searchInput, searchTween, { TextTransparency = 1 }):Play()
-
     self:_resizeToOptions()
 end
-
 local function matches(name, query)
     return query == "" or string.find(string.lower(name), query, 1, true) ~= nil
 end
-
 function Dropdown:_applyFilter(query)
     query = string.lower(query or "")
     self._filter = query
@@ -4694,7 +3969,6 @@ function Dropdown:_applyFilter(query)
             shown += 1
         end
     end
-
     -- only a search that found nothing gets told so. A dropdown built with no options, or one
     -- emptied by Refresh, is a list waiting to be filled rather than a failed search.
     self.emptyLabel.Visible = shown == 0 and query ~= ""
@@ -4702,7 +3976,6 @@ function Dropdown:_applyFilter(query)
     self:_resizeToOptions()
     self:_syncScrollHint()
 end
-
 -- Show the scrollbar only while there is list left to reach. Measured rather than assumed: a
 -- filter can take a list that was scrolling down to two rows that arent.
 function Dropdown:_syncScrollHint()
@@ -4712,14 +3985,11 @@ function Dropdown:_syncScrollHint()
     if not canvasSize or not windowSize or not at then
         return
     end
-
     local more = self._isOpen and windowSize.Y > 0 and canvasSize.Y - (at.Y + windowSize.Y) > 1
-
     variables.tweenService
         :Create(self.list, hintTween, { ScrollBarImageTransparency = if more then scrollbarShown else 1 })
         :Play()
 end
-
 -- Every option the search is currently letting through, which is what a bulk action applies to:
 -- selecting all of a filtered list should not quietly take the ones it is hiding as well.
 function Dropdown:_visibleOptions(): { string }
@@ -4731,30 +4001,24 @@ function Dropdown:_visibleOptions(): { string }
     end
     return names
 end
-
 function Dropdown:_buildActions()
     if not self.multiSelect then
         return -- one choice at a time has nothing to select all of
     end
-
     self.actions = self.window:Create("Frame", {
         Name = "Actions",
         Size = UDim2.new(1, -12, 0, actionsHeight),
         BackgroundTransparency = 1,
         LayoutOrder = 2,
-
         Parent = self.panel,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 12),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.actions,
     })
-
     local function action(label: string, order: number, apply: () -> ())
         local button = self.window:Create("TextButton", {
             AutomaticSize = Enum.AutomaticSize.X,
@@ -4764,10 +4028,8 @@ function Dropdown:_buildActions()
             TextSize = 13,
             TextTransparency = 0.45, -- hovered = 0.15
             LayoutOrder = order,
-
             Parent = self.actions,
         }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
         self.window:ConnectFor(self, button.MouseEnter, function()
             variables.tweenService:Create(button, hintTween, { TextTransparency = 0.15 }):Play()
         end)
@@ -4778,10 +4040,8 @@ function Dropdown:_buildActions()
             apply()
             self:_afterBulkChange()
         end)
-
         return button
     end
-
     -- Both act on what the search is showing and leave the rest of the selection alone. Taking
     -- the visible list wholesale would drop every hidden pick, so a filter would quietly unselect
     -- what it was hiding, which is worse than not being able to select at all.
@@ -4802,13 +4062,11 @@ function Dropdown:_buildActions()
         end
     end)
 end
-
 -- The tail every bulk action shares: repaint the rows, say what is selected, tell the dev, save.
 function Dropdown:_afterBulkChange()
     -- the selection the player just made is the intent now, the same as a click on a row. Without
     -- this a later Refresh rebuilds from the old intent and undoes the whole bulk change.
     self._desiredValue = table.clone(self.value)
-
     for _, data in self._optionFrames do
         self._renderOptionState(data, true)
     end
@@ -4819,7 +4077,6 @@ function Dropdown:_afterBulkChange()
     self.window:_persist(self)
     hapticEngine.click()
 end
-
 -- match the panel to whats visible. only while open: closed height is the header alone.
 function Dropdown:_resizeToOptions()
     if not self._isOpen then
@@ -4827,7 +4084,6 @@ function Dropdown:_resizeToOptions()
     end
     variables.tweenService:Create(self.main, searchTween, { Size = UDim2.new(1, -20, 0, self:_openHeight()) }):Play()
 end
-
 -- Per-corner rounding: an option's top corners round off only when nothing sits above it,
 -- and its bottom corners only when nothing sits below - so a run of options reads as one
 -- grouped block with rounded outer edges and sharp seams (a lone option is fully rounded).
@@ -4839,7 +4095,6 @@ function Dropdown:_updateCorners()
             table.insert(visible, data)
         end
     end
-
     for i, data in visible do
         local topR = if i == 1 then roundRadius else flatRadius
         local botR = if i == #visible then roundRadius else flatRadius
@@ -4849,17 +4104,14 @@ function Dropdown:_updateCorners()
         data.corner.BottomRightRadius = botR
     end
 end
-
 local function listHeight(count: number): number
     return count * optionHeight + math.max(0, count - 1) * optionGap + listPadding * 2
 end
-
 -- How many rows a given slice of list fits, at least one: a card with no room to show an
 -- option is not a dropdown.
 local function rowsThatFit(space: number): number
     return math.max(math.floor((space - listPadding * 2 + optionGap) / (optionHeight + optionGap)), 1)
 end
-
 -- The height the page can show. The window keeps its own size current with the screen, the
 -- elements frame is that less the chrome above it, and the tab page fills it - so this is the
 -- page's height without waiting on a layout pass to measure one.
@@ -4867,7 +4119,6 @@ function Dropdown:_pageHeight(): number
     local size = self.window.size
     return windowSizing.pageHeight(size and size.Y.Offset, self.window.layout.mode)
 end
-
 -- Open height sized to the options on screen (header + search + paddings + rows), so a search
 -- filter or an Add/Remove while open grows and shrinks the card to fit. Capped at whichever
 -- comes first: four rows, or what the page can actually show - a card taller than the page it
@@ -4879,7 +4130,6 @@ function Dropdown:_openHeight()
             n += 1
         end
     end
-
     -- the search bar grows when it takes focus, so the card owes it the difference. Without
     -- that the list is pushed down and its last row goes over the card's own edge.
     local searchHeight = if self._searchOpen then searchExpandedHeight else searchCollapsedHeight
@@ -4889,14 +4139,11 @@ function Dropdown:_openHeight()
         + searchHeight
         + optionGap
         + (if self.actions then actionsHeight + optionGap else 0)
-
     local available = self:_pageHeight()
     -- a search that matches nothing still has a line to say so, so one row is the floor
     local rows = math.min(math.max(n, 1), maxVisibleOptions, rowsThatFit(available - overhead))
-
     return math.min(overhead + listHeight(rows), available)
 end
-
 -- Once opened, keep the rows for subsequent opens and Refresh. Before that,
 -- a list populated by Add or Refresh gets the same limit as an initial list.
 function Dropdown:_ensureRows()
@@ -4910,7 +4157,6 @@ function Dropdown:_ensureRows()
         table.insert(self._optionFrames, self._buildOption(self.options[index]))
     end
 end
-
 function Dropdown:_open()
     if self._isOpen then
         return
@@ -4921,7 +4167,6 @@ function Dropdown:_open()
         self:_applyFilter(self._filter)
     end
     self._isOpen = true
-
     if self._outsideClickConn then
         self.window:Disconnect(self._outsideClickConn)
     end
@@ -4932,7 +4177,6 @@ function Dropdown:_open()
         then
             return
         end
-
         local pos = input.Position
         local mainPos = self.main.AbsolutePosition
         local mainSize = self.main.AbsoluteSize
@@ -4945,7 +4189,6 @@ function Dropdown:_open()
             self:_close()
         end
     end)
-
     variables.tweenService
         :Create(
             self.main,
@@ -4981,15 +4224,12 @@ function Dropdown:_open()
             { ImageTransparency = 0.5 }
         )
         :Play()
-
     for _, data in self._optionFrames do
         self._renderOptionState(data, true)
     end
-
     self:_syncScrollHint()
     self:_bringIntoView()
 end
-
 -- A card low down a page opens into whatever is below the fold, and the options it just showed
 -- are off screen. Rather than flip it above the header, which only moves the problem to the top
 -- edge, the page comes to it: scroll just far enough that the open card ends inside the view.
@@ -4998,14 +4238,12 @@ function Dropdown:_bringIntoView()
     if not page then
         return
     end
-
     -- a page that has not been laid out has no view to fit anything into yet
     local view, at, pageAt, cardAt =
         page.AbsoluteWindowSize, page.CanvasPosition, page.AbsolutePosition, self.main.AbsolutePosition
     if not view or not at or not pageAt or not cardAt or view.Y <= 0 then
         return
     end
-
     -- measured against the canvas, not the screen, so it does not matter where the window is
     local top = cardAt.Y - pageAt.Y + at.Y
     local bottom = top + self:_openHeight()
@@ -5013,7 +4251,6 @@ function Dropdown:_bringIntoView()
     if overflow <= 0 then
         return -- it already ends inside the view
     end
-
     -- never past the card's own top. The open height is capped to the page (_openHeight), so
     -- the card always fits once it's scrolled to, and this only ever trims the 8px of room.
     local target = math.min(at.Y + overflow + 8, top)
@@ -5023,21 +4260,17 @@ function Dropdown:_bringIntoView()
         })
         :Play()
 end
-
 function Dropdown:_close()
     if not self._isOpen then
         return
     end
     self._isOpen = false
-
     if self._outsideClickConn then
         self.window:Disconnect(self._outsideClickConn)
         self._outsideClickConn = nil
     end
-
     self:_collapseSearch()
     self:_syncScrollHint()
-
     variables.tweenService
         :Create(
             self.chevron,
@@ -5066,11 +4299,9 @@ function Dropdown:_close()
             { ImageTransparency = 1 }
         )
         :Play()
-
     for _, data in self._optionFrames do
         self._renderOptionState(data, true)
     end
-
     variables.tweenService
         :Create(
             self.main,
@@ -5079,7 +4310,6 @@ function Dropdown:_close()
         )
         :Play()
 end
-
 -- tear an option down through the window registries, so rebuild churn doesnt leak tracked
 -- instances (which would slow ChangeTheme forever) or dead connections
 function Dropdown:_destroyOption(data)
@@ -5095,7 +4325,6 @@ function Dropdown:_destroyOption(data)
     end
     self.window:DestroySubtree(data.frame)
 end
-
 -- re-derive the visible selection from the full intent: an option that loads now (or
 -- comes back) re-selects, one that's genuinely gone drops out. self.value only ever holds
 -- real options, so the saved config never carries a stale selection across sessions.
@@ -5104,7 +4333,6 @@ function Dropdown:_deriveSelection()
     self.value = intersectWithOptions(self._desiredValue or self.value, self.options)
     return not sameSelection(self.value, previous)
 end
-
 -- Put every row's LayoutOrder back in step with its index. Removing from the middle leaves
 -- gaps, and a later Add takes its order from the row count, so without this a new option can
 -- land in a gap rather than at the end.
@@ -5113,7 +4341,6 @@ function Dropdown:_reindexOptions()
         data.frame.LayoutOrder = index
     end
 end
-
 -- Point an existing row at a different option. Everything that reads the option reads
 -- data.name, so this is the whole of it; the row keeps its instances and its connections.
 function Dropdown:_rebindOption(data, name, index)
@@ -5121,12 +4348,10 @@ function Dropdown:_rebindOption(data, name, index)
     data.title.Text = name
     data.frame.LayoutOrder = index
 end
-
 -- Tear down every row from `first` on, in one pass. One at a time means re-walking the
 -- window's whole instance list per row, which is what makes a big shrink expensive.
 function Dropdown:_destroyOptionsFrom(first)
     local roots, connections = {}, {}
-
     for index = #self._optionFrames, first, -1 do
         local data = self._optionFrames[index]
         table.insert(roots, data.frame)
@@ -5136,43 +4361,34 @@ function Dropdown:_destroyOptionsFrom(first)
         end
         self._optionFrames[index] = nil
     end
-
     self.window:DisconnectMany(self, connections)
     self.window:DestroySubtrees(roots)
 end
-
 function Dropdown:Refresh(newOptions)
     self.options = dedupStrings(newOptions or {})
-
     local selectionChanged = self:_deriveSelection()
-
     -- Rows are reused rather than torn down and rebuilt. Rebuilding a long list is the
     -- expensive part by a wide margin, and it is pure waste when the row that would be
     -- destroyed is identical to the one about to take its place.
     local existing = #self._optionFrames
     local wanted = #self.options
-
     for index = 1, math.min(existing, wanted) do
         self:_rebindOption(self._optionFrames[index], self.options[index], index)
     end
-
     if wanted < existing then
         self:_destroyOptionsFrom(wanted + 1)
     else
         self:_ensureRows()
     end
-
     -- every row, reused or new: its selection may have moved, and a reused one may have been
     -- left mid-hover. Closed paints exactly what a freshly built row starts at, so this is
     -- right either way round.
     for _, data in self._optionFrames do
         self._renderOptionState(data, false)
     end
-
     self._updateSelectedLabel()
     -- reconcile with any active search (also refreshes corners); empty query shows all
     self:_applyFilter(if self._searchOpen then self.searchInput.Text else self._filter)
-
     -- the visible selection changed (options arrived or dropped): tell the dev and save it
     if selectionChanged then
         valueEvents.changed(self)
@@ -5180,7 +4396,6 @@ function Dropdown:Refresh(newOptions)
         self.window:_persist(self)
     end
 end
-
 function Dropdown:Add(option)
     if typeof(option) ~= "string" or option == "" then
         return
@@ -5188,21 +4403,16 @@ function Dropdown:Add(option)
     if table.find(self.options, option) then
         return
     end
-
     table.insert(self.options, option)
     self:_ensureRows()
-
     -- the new option may satisfy pending intent from an earlier Set or config load
     local selectionChanged = self:_deriveSelection()
-
     if self._isOpen then
         self._renderOptionState(self._optionFrames[#self.options], true)
     end
-
     -- reconcile with any active search rather than showing an option the query excludes,
     -- and resize for the new row (also refreshes corners)
     self:_applyFilter(if self._searchOpen then self.searchInput.Text else self._filter)
-
     -- the visible selection changed (the pending option arrived): tell the dev and save it
     if selectionChanged then
         self._updateSelectedLabel()
@@ -5211,15 +4421,12 @@ function Dropdown:Add(option)
         self.window:_persist(self)
     end
 end
-
 function Dropdown:Remove(option)
     local idx = table.find(self.options, option)
     if not idx then
         return
     end
-
     table.remove(self.options, idx)
-
     for i, data in self._optionFrames do
         if data.name == option then
             self:_destroyOption(data)
@@ -5228,7 +4435,6 @@ function Dropdown:Remove(option)
             break
         end
     end
-
     -- drop the removed option from the pending intent too, but leave intent for options
     -- that just aren't present right now so they can still restore later
     if self._desiredValue then
@@ -5237,7 +4443,6 @@ function Dropdown:Remove(option)
             table.remove(self._desiredValue, desiredIdx)
         end
     end
-
     local valueIdx = table.find(self.value, option)
     if valueIdx then
         table.remove(self.value, valueIdx)
@@ -5247,29 +4452,24 @@ function Dropdown:Remove(option)
         self.window:_runGuarded(self, self.callback, self:_callbackValue())
         self.window:_persist(self)
     end
-
     -- one row shorter; resize and re-corner around whats left
     self:_applyFilter(if self._searchOpen then self.searchInput.Text else self._filter)
 end
-
 function Dropdown:Set(value, skipCallback)
     local newValue = normalizeValue(value, self.multiSelect)
     -- keep the full request so options that arrive later can restore it (see Refresh)
     self._desiredValue = newValue
     self.value = intersectWithOptions(newValue, self.options)
-
     for _, data in self._optionFrames do
         self._renderOptionState(data, true)
     end
     self._updateSelectedLabel()
-
     valueEvents.changed(self, skipCallback)
     if not skipCallback then
         self.window:_runGuarded(self, self.callback, self:_callbackValue())
         self.window:_persist(self) -- skipCallback means apply quietly, so dont autosave either
     end
 end
-
 function Dropdown:_setShown(shown, animate)
     -- Custom reveal: main is a transparent wrapper, so reveal the header card (self.top)
     -- rather than main. The options card fades in on open, not here.
@@ -5285,70 +4485,54 @@ function Dropdown:_setShown(shown, animate)
     end
     w:_reveal(self.selectedLabel, { TextTransparency = if shown then 0.5 else 1 }, animate)
     w:_reveal(self.chevron, { ImageTransparency = if shown then 0.5 else 1 }, animate)
-
     -- if the window hides while we're open, collapse so we dont reopen mid-air
     if not shown and self._isOpen then
         self:_close()
     end
 end
-
 function Dropdown:MoveTo(index)
     self.tab:_moveElement(self, index)
 end
-
 function Dropdown:MoveToTop()
     self.tab:_moveElement(self, 1)
 end
-
 function Dropdown:MoveToBottom()
     self.tab:_moveElement(self, #self.tab.elements)
 end
-
 function Dropdown:MoveUp()
     local idx = table.find(self.tab.elements, self)
     if idx then
         self.tab:_moveElement(self, idx - 1)
     end
 end
-
 function Dropdown:MoveDown()
     local idx = table.find(self.tab.elements, self)
     if idx then
         self.tab:_moveElement(self, idx + 1)
     end
 end
-
 lockable(Dropdown)
-
 return Dropdown
-
-
 end
-
 __ensureNode("Rayfield/components/element")
 __factories["Rayfield/components/element"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local utility = script.Parent.Parent.utility
 local events = require(utility.valueEvents)
 local image = require(utility.image)
 local assignOrder = require(utility.ordering)
 local search = require(script.Parent.search)
 local Descriptor = require(script.Parent.descriptor)
-
 local element = {}
-
 local function settle(host)
     if host._folding then
         host._folding:_finishFold()
     end
 end
-
 local function refresh(control, folded)
     control._folded = folded
     local visible = not folded and control._visible ~= false and control._conditionVisible ~= false
@@ -5358,7 +4542,6 @@ local function refresh(control, folded)
         control.descriptor.main.Visible = visible
     end
 end
-
 -- Membership follows the current order, including after moves and section removal.
 function element.refreshVisibility(host)
     settle(host)
@@ -5374,14 +4557,12 @@ function element.refreshVisibility(host)
     host._foldedTail = folded
     search.refresh(host.window)
 end
-
 local function setVisible(self, visible)
     settle(self.tab)
     self._visible = visible
     refresh(self, self._folded)
     search.refresh(self.window)
 end
-
 local function setEnabled(self, enabled)
     self._enabled = enabled
     self.window:_setElementLocked(
@@ -5390,7 +4571,6 @@ local function setEnabled(self, enabled)
         self._lockReason
     )
 end
-
 local function bind(control, condition, field)
     if condition == nil then
         return
@@ -5416,13 +4596,11 @@ local function bind(control, condition, field)
     table.insert(control._dependencies, events.observe(source, update))
     update()
 end
-
 local function remeasure(self)
     if self.tab.compact and self._minWidth then
         self.tab:_wrapChild(self)
     end
 end
-
 local function setName(self, name)
     if self.SetTitle then
         self:SetTitle(name)
@@ -5435,7 +4613,6 @@ local function setName(self, name)
     remeasure(self)
     search.refresh(self.window)
 end
-
 local function setIcon(self, icon)
     self.icon = icon
     if not self.title then
@@ -5460,7 +4637,6 @@ local function setIcon(self, icon)
     end
     remeasure(self)
 end
-
 local function setDescription(self, text)
     settle(self.tab)
     self.description = text
@@ -5490,7 +4666,6 @@ local function setDescription(self, text)
         w:_bindLocale(self.descriptor.titleLabel, "Text", text)
     end
 end
-
 function element.teardown(window, elements)
     for _, child in elements do
         if child._destroyed then
@@ -5540,7 +4715,6 @@ function element.teardown(window, elements)
         end
     end
 end
-
 local function destroy(self)
     if self._destroyed then
         return
@@ -5568,7 +4742,6 @@ local function destroy(self)
     end
     host:_refreshVisibility()
 end
-
 function element.attach(control, props)
     settle(control.tab)
     props = if type(props) == "table" then props else {}
@@ -5600,25 +4773,18 @@ function element.attach(control, props)
         bind(control, props.enabledWhen, "_conditionEnabled")
     end
 end
-
 return element
-
-
 end
-
 __ensureNode("Rayfield/components/group")
 __factories["Rayfield/components/group"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Group = {}
 Group.__index = Group
 Group.__type = "Group"
-
 -- A layout container. Lays its children along one axis and nests, so a row of columns
 -- gives you a grid. A row wraps when it runs out of width instead of shrinking forever.
 -- Mimics the Tab fields components read (window, tabPage, elements, compact, direction,
@@ -5629,16 +4795,12 @@ Group.__type = "Group"
 -- column -> children build full width, stacked top to bottom, and also take the full-only
 --           elements (dropdown, section, text, divider)
 -- The public API calls these "row"/"column"; "horizontal"/"vertical" work too.
-
 local moveable = require(script.Parent.Parent.utility.moveable)
 local log = require(script.Parent.Parent.utility.log)
 local assignOrder = require(script.Parent.Parent.utility.ordering)
-
 local lifecycle = require(script.Parent.element)
 Group._refreshVisibility = lifecycle.refreshVisibility
-
 local elementPadding = 8
-
 -- these render fine side by side in a row: the compact builds (button/toggle/stat) and
 -- the slider (it reflows to its narrow layout). dropdown/section/text/divider stay full-only.
 local compactCapable = {
@@ -5647,15 +4809,12 @@ local compactCapable = {
     stat = true,
     slider = true,
 }
-
 function Group.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local dir = string.lower(properties.direction or properties.Direction or "row")
     local vertical = dir == "column" or dir == "vertical"
     local horizontal = not vertical
     local direction = if horizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"), -- host: a Tab or a parent Group
         window = tab.window,
@@ -5664,10 +4823,8 @@ function Group.new(tab, properties)
         forgetState = tab.forgetState, -- inherit the host's config-persistence stance
         elements = {},
     }, Group)
-
     -- if our host is a row we're a column, so we hand our width to its flex
     local nestedInRow = tab.direction == Enum.FillDirection.Horizontal
-
     self.main = self.window:Create("Frame", {
         Name = "Group",
         BackgroundTransparency = 1,
@@ -5676,10 +4833,8 @@ function Group.new(tab, properties)
         -- row matches a normal element's inset (1,-20). column is full width so its
         -- full-build children (1,-20) line up with the rest of the tab.
         Size = if horizontal then UDim2.new(1, -20, 0, 0) else UDim2.new(1, 0, 0, 0),
-
         Parent = self.tab.tabPage,
     })
-
     if nestedInRow then
         -- let the parent row divide its width between columns
         self.main.Size = UDim2.new(0, 0, 0, 0)
@@ -5688,23 +4843,18 @@ function Group.new(tab, properties)
             Parent = self.main,
         })
     end
-
     -- children parent here
     self.tabPage = self.main
-
     self.layout = self.window:Create("UIListLayout", {
         FillDirection = direction,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, elementPadding),
         VerticalAlignment = if horizontal then Enum.VerticalAlignment.Center else Enum.VerticalAlignment.Top,
         HorizontalAlignment = if horizontal then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
-
         Parent = self.main,
     })
-
     return self
 end
-
 function Group:_add(componentName, properties)
     if self.compact and not compactCapable[componentName] then
         log.warn(
@@ -5712,27 +4862,22 @@ function Group:_add(componentName, properties)
         )
         return nil
     end
-
     local element = require(script.Parent[componentName]).new(self, properties)
     table.insert(self.elements, element)
     assignOrder(element, #self.elements * 10)
     lifecycle.attach(element, properties)
     self.window:_restoreLate(element)
-
     if self.compact then
         self:_wrapChild(element)
     end
     self:_reflowRow() -- a leaf landing in a row of columns has to widen the gap back out
-
     -- same as Tab:_register: elements added after Window:Show must be revealed here
     -- or they stay fully transparent
     if not self.window.hidden then
         element:_setShown(true, true)
     end
-
     return element
 end
-
 -- Padding is one property for the whole row, so it has to suit whatever the row ends up
 -- holding. Columns carry their own 10px side margin (the 1,-20), so where two meet the gutter
 -- is 10+10=20, twice the 10px outer margin - pull them together by one margin's worth to match.
@@ -5742,7 +4887,6 @@ function Group:_reflowRow()
     if self.direction ~= Enum.FillDirection.Horizontal then
         return
     end
-
     local onlyGroups = #self.elements > 0
     for _, element in self.elements do
         if element.__type ~= "Group" then
@@ -5750,28 +4894,23 @@ function Group:_reflowRow()
             break
         end
     end
-
     self.layout.Padding = if onlyGroups then UDim.new(0, -10) else UDim.new(0, elementPadding)
 end
-
 -- A row wraps instead of shrinking forever. Each child is frozen to the width it actually
 -- needs (element:_minWidth counts its icon, text, control + padding), so the row breaks on
 -- real bounds, and HorizontalFlex grows each row's items to fill it.
 function Group:_wrapChild(element)
     self.layout.Wraps = true
     self.layout.HorizontalFlex = Enum.UIFlexAlignment.Fill
-
     -- tells a width-owning element (the slider) that we drive its width now, so its own
     -- reflow stops fighting us. plain compact elements ignore the flag.
     element._widthManaged = true
-
     local minWidth = if element._minWidth then element:_minWidth() else 0
     if minWidth > 0 then
         element.main.AutomaticSize = Enum.AutomaticSize.None
         element.main.Size = UDim2.new(0, minWidth, element.main.Size.Y.Scale, element.main.Size.Y.Offset)
     end
 end
-
 function Group:CreateButton(properties)
     return self:_add("button", properties)
 end
@@ -5805,11 +4944,9 @@ end
 function Group:CreateConsole(properties)
     return self:_add("console", properties)
 end
-
 -- a nested group: a column (for a grid) or another row inside this one
 function Group:_addGroup(properties)
     properties = if typeof(properties) == "table" then table.clone(properties) else {}
-
     -- adapt a row that's about to hold columns instead of compact leaves:
     if self.direction == Enum.FillDirection.Horizontal then
         -- top-align, not centre: a column growing (e.g. a dropdown opening) must push down,
@@ -5821,7 +4958,6 @@ function Group:_addGroup(properties)
             self.main.Size = UDim2.new(1, 0, 0, 0)
         end
     end
-
     local group = Group.new(self, properties)
     table.insert(self.elements, group)
     lifecycle.attach(group, properties)
@@ -5829,11 +4965,9 @@ function Group:_addGroup(properties)
     self:_reflowRow()
     return group
 end
-
 function Group:CreateGroup(properties)
     return self:_addGroup(properties)
 end
-
 -- reorder a child within this group
 function Group:_moveElement(element, targetIndex)
     local idx = table.find(self.elements, element)
@@ -5848,7 +4982,6 @@ function Group:_moveElement(element, targetIndex)
     end
     self:_refreshVisibility()
 end
-
 -- children live in group.elements, not tab.elements, so forward the reveal down.
 -- nested groups forward it again, so a whole grid reveals in one call.
 function Group:_setShown(shown, animate)
@@ -5856,7 +4989,6 @@ function Group:_setShown(shown, animate)
         el:_setShown(shown, animate)
     end
 end
-
 -- same reason: forward a runtime theme refresh down to the children (nested groups recurse).
 function Group:_refreshTheme()
     for _, el in self.elements do
@@ -5865,31 +4997,22 @@ function Group:_refreshTheme()
         end
     end
 end
-
 -- reorder the group within its host
 moveable(Group)
-
 return Group
-
-
 end
-
 __ensureNode("Rayfield/components/input")
 __factories["Rayfield/components/input"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Input = {}
 Input.__index = Input
 Input.__type = "Input"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local valueEvents = require(utility.valueEvents)
@@ -5899,11 +5022,9 @@ local lockable = require(utility.lockable)
 local locale = require(utility.locale)
 local constants = require(utility.constants)
 local hapticEngine = require(utility.HapticEngine)
-
 local resizeInfo = constants.pillResizeInfo
 -- text is muted at rest, opaque while typing
 local focusInfo = TweenInfo.new(0.15, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- Parse a simple exponent expression like "5^3" → 125. Falls back to tonumber for
 -- plain numbers and scientific notation ("9e9" → 9000000000).
 local function parseExp(text)
@@ -5916,10 +5037,8 @@ local function parseExp(text)
     end
     return tonumber(text)
 end
-
 function Input.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -5935,36 +5054,27 @@ function Input.new(tab, properties)
         pattern = properties.pattern or properties.Pattern,
         validate = properties.validate or properties.Validate,
         clearOnFocus = properties.clearOnFocus or properties.ClearOnFocus or false,
-
         callback = properties.callback or properties.Callback or function() end,
     }, Input)
-
     self.value =
         tostring(properties.value or properties.Value or properties.currentValue or properties.CurrentValue or "")
-
     if self.min or self.max then
         self.numeric = true
     end
-
     self.flag = properties.flag
         or properties.Flag
         or (not self.forgetState and functions.deriveFlagFromName(self.name) or nil)
     self.window:_registerControl(self)
-
     self.main = self.window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, 41),
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         BackgroundTransparency = 1, -- In = ElementTransparency
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
     self.hoverOverlay = self.window:CreateHoverOverlay(self.main)
-
     -- Left: title (+ icon)
     self.container = self.window:Create("Frame", {
         Size = UDim2.new(0, 170, 0, 16),
@@ -5973,18 +5083,14 @@ function Input.new(tab, properties)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
@@ -5992,13 +5098,10 @@ function Input.new(tab, properties)
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             ZIndex = 5,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(150, 16),
@@ -6009,39 +5112,29 @@ function Input.new(tab, properties)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
         ZIndex = 5,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- Right: the field. A faint white pill pinned to the right that hugs its text.
     self.box = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -7, 0, 20),
         Size = UDim2.fromOffset(85, 30),
         BorderSizePixel = 0,
-
         BackgroundTransparency = 1, -- In = FieldTransparency
-
         Parent = self.main,
     }, { BackgroundColor3 = "FieldBackground" })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.box,
     })
-
     self.boxStroke = self.window:Create("UIStroke", {
         Transparency = 1, -- In = 0.85
-
         Parent = self.box,
     }, { Color = "SurfaceStroke" })
-
     -- glow behind the box, invisible until a set flashes it green/red
     self.glow = self.window:CreateGlow(self.box, "FieldGlow", 20, 1)
     self._glowIdle = 1 -- glow hidden at rest (used by the set-result flash)
-
     self.input = self.window:Create("TextBox", {
         Text = self.value,
         PlaceholderText = locale.t(self.placeholder),
@@ -6054,12 +5147,9 @@ function Input.new(tab, properties)
         TextXAlignment = Enum.TextXAlignment.Center,
         TextTruncate = Enum.TextTruncate.AtEnd,
         ClearTextOnFocus = self.clearOnFocus,
-
         TextTransparency = 1, -- In = 0.6
-
         Parent = self.box,
     }, { TextColor3 = "ContentColor", FontFace = "Font", PlaceholderColor3 = "PlaceholderColor" })
-
     -- resize to hug the text; numeric mode also strips non-number chars as they're typed
     self.window:ConnectFor(self, self.input:GetPropertyChangedSignal("Text"), function()
         if self.numeric then
@@ -6071,13 +5161,11 @@ function Input.new(tab, properties)
         end
         self:_sizeBox(true)
     end)
-
     -- opaque while the field is focused, back to muted when you click away
     self.window:ConnectFor(self, self.input.Focused, function()
         self:_showError(nil)
         variables.tweenService:Create(self.input, focusInfo, { TextTransparency = 0 }):Play()
     end)
-
     -- commit on focus loss (enter or click away)
     self.window:ConnectFor(self, self.input.FocusLost, function()
         variables.tweenService:Create(self.input, focusInfo, { TextTransparency = 0.6 }):Play()
@@ -6093,18 +5181,13 @@ function Input.new(tab, properties)
         self.window:_siaUsed(self, "submit")
         self:_commit(self.input.Text)
     end)
-
     self.window:_wireElementHover(self)
-
     if self.description then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     self:_sizeBox(false) -- initial hug, no animation
-
     return self
 end
-
 -- width the pill needs to hug its text (placeholder when empty), floored so it stays a
 -- readable pill and capped so a long value can't run over the title
 function Input:_sizeBox(animate)
@@ -6116,13 +5199,11 @@ function Input:_sizeBox(animate)
         self.box.Size = UDim2.fromOffset(width, 30)
     end
 end
-
 function Input:_sizeError()
     local height = if self.errorLabel.Visible then 48 + math.max(14, self.errorLabel.AbsoluteSize.Y) else 41
     self.main.Size = UDim2.new(1, -20, 0, height)
     self.container.Position = UDim2.fromOffset(20, 20.5)
 end
-
 -- Keep the error inside the row so search, ordering and lock descriptions stay independent.
 function Input:_showError(message)
     if not message then
@@ -6132,7 +5213,6 @@ function Input:_showError(message)
         end
         return
     end
-
     if not self.errorLabel then
         self.errorLabel = self.window:Create("TextLabel", {
             AutomaticSize = Enum.AutomaticSize.Y,
@@ -6146,7 +5226,6 @@ function Input:_showError(message)
             ZIndex = 5,
             Parent = self.main,
         }, { TextColor3 = "ErrorColor", FontFace = "Font" })
-
         self.window:ConnectFor(self, self.errorLabel:GetPropertyChangedSignal("AbsoluteSize"), function()
             self:_sizeError()
         end)
@@ -6155,7 +5234,6 @@ function Input:_showError(message)
     self.errorLabel.Visible = true
     self:_sizeError()
 end
-
 -- Check the exact string that callbacks and saved configurations will receive.
 function Input:_validate(text)
     if self.numeric then
@@ -6192,7 +5270,6 @@ function Input:_validate(text)
     end
     return text
 end
-
 function Input:_commit(value, silent)
     local text, reason = self:_validate(tostring(value))
     if not text then
@@ -6208,10 +5285,8 @@ function Input:_commit(value, silent)
         end
         return false, reason
     end
-
     return self:_resetValue(text, silent)
 end
-
 -- Reset can restore the original empty field even when submitted values must be numbers.
 function Input:_resetValue(text, silent)
     self:_showError(nil)
@@ -6220,7 +5295,6 @@ function Input:_resetValue(text, silent)
     if self.input.Text ~= text then
         self.input.Text = text
     end
-
     valueEvents.changed(self, silent)
     if not silent then
         self.window:_runGuarded(self, self.callback, text)
@@ -6234,11 +5308,9 @@ function Input:_resetValue(text, silent)
     end
     return true, nil
 end
-
 function Input:Set(value, skipCallback)
     return self:_commit(value, skipCallback)
 end
-
 function Input:_setShown(shown, animate)
     local w = self.window
     if self.errorLabel then
@@ -6256,7 +5328,6 @@ function Input:_setShown(shown, animate)
         w:_reveal(self.input, { TextTransparency = 1 }, animate)
     end
 end
-
 -- Re-apply the field's theme-driven fill transparency on a runtime ChangeTheme (its colour
 -- rides a themeProperty). Called on the visible tab only, so the field is shown.
 function Input:_refreshTheme()
@@ -6268,32 +5339,23 @@ function Input:_refreshTheme()
         )
         :Play()
 end
-
 moveable(Input)
 lockable(Input)
-
 return Input
-
-
 end
-
 __ensureNode("Rayfield/components/keybind")
 __factories["Rayfield/components/keybind"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Keybind = {}
 Keybind.__index = Keybind
 Keybind.__type = "Keybind"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local valueEvents = require(utility.valueEvents)
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
@@ -6304,24 +5366,20 @@ local constants = require(utility.constants)
 local hapticEngine = require(utility.HapticEngine)
 local enums = require(utility.enums)
 local log = require(utility.log)
-
 local resizeInfo = constants.pillResizeInfo
 local recordInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- shorter labels for the mouse buttons (KeyCodes already read fine)
 local mouseNames = {
     [Enum.UserInputType.MouseButton1] = "MB1",
     [Enum.UserInputType.MouseButton2] = "MB2",
     [Enum.UserInputType.MouseButton3] = "MB3",
 }
-
 local function keyName(value)
     if typeof(value) ~= "EnumItem" or value == Enum.KeyCode.Unknown then
         return "None"
     end
     return mouseNames[value] or value.Name
 end
-
 -- accept an EnumItem, a KeyCode name, or a mouse button name, fall back to unbound.
 -- mouse buttons bind like any other key, so a string has to reach them too.
 local function coerceKey(value)
@@ -6344,10 +5402,8 @@ local function coerceKey(value)
     end
     return Enum.KeyCode.Unknown
 end
-
 function Keybind.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -6355,48 +5411,36 @@ function Keybind.new(tab, properties)
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
         forgetState = properties.forgetState or properties.ForgetState or tab.forgetState,
-
         -- The settings control drives settings.toggleKeybind and can keep its own key.
         isMenuToggle = properties.isMenuToggle or properties.IsMenuToggle or false,
-
         -- fires when the bound key is pressed (or, in hold mode, with true/false)
         callback = properties.callback or properties.Callback or function() end,
         -- fires when the binding changes (rebind or :Set), gets the new key
         onChanged = properties.onChanged or properties.OnChanged or function() end,
-
         -- hold mode: callback(true) once the key survives holdThreshold, callback(false) on release.
         -- the threshold means a quick accidental tap fires nothing.
         hold = properties.hold or properties.Hold or false,
         holdThreshold = properties.holdThreshold or properties.HoldThreshold or 0.2,
-
         recording = false,
     }, Keybind)
-
     self.value = coerceKey(properties.value or properties.Value or properties.default or properties.Default)
-
     if not self.isMenuToggle and self.value == self.window.settings.toggleKeybind then
         self.value = Enum.KeyCode.Unknown
     end
-
     self.flag = properties.flag
         or properties.Flag
         or (not self.forgetState and functions.deriveFlagFromName(self.name) or nil)
     self.window:_registerControl(self)
-
     self.main = self.window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, 41),
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         BackgroundTransparency = 1, -- In = ElementTransparency
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
     self.hoverOverlay = self.window:CreateHoverOverlay(self.main)
-
     -- Left: title (+ icon)
     self.container = self.window:Create("Frame", {
         Size = UDim2.new(0, 170, 0, 16),
@@ -6405,18 +5449,14 @@ function Keybind.new(tab, properties)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
@@ -6424,13 +5464,10 @@ function Keybind.new(tab, properties)
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             ZIndex = 5,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(150, 16),
@@ -6441,12 +5478,9 @@ function Keybind.new(tab, properties)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
         ZIndex = 5,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- Right: the key box. A faint white pill pinned right that hugs the key name.
     self.box = self.window:Create("TextButton", {
         AnchorPoint = Vector2.new(1, 0.5),
@@ -6455,27 +5489,20 @@ function Keybind.new(tab, properties)
         AutoButtonColor = false,
         Text = "",
         BorderSizePixel = 0,
-
         BackgroundTransparency = 1, -- In = FieldTransparency
-
         Parent = self.main,
     }, { BackgroundColor3 = "FieldBackground" })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.box,
     })
-
     self.boxStroke = self.window:Create("UIStroke", {
         Transparency = 1, -- In = 0.85
-
         Parent = self.box,
     }, { Color = "SurfaceStroke" })
-
     -- soft white glow behind the box: 0.9 idle, 0.7 while recording
     self.glow = self.window:CreateGlow(self.box, "FieldGlow", 20, 1)
     self._glowIdle = 0.9 -- glow Transparency at rest (used by the set-result flash)
-
     self.keyLabel = self.window:Create("TextLabel", {
         Text = keyName(self.value),
         Size = UDim2.fromScale(1, 1),
@@ -6484,12 +5511,9 @@ function Keybind.new(tab, properties)
         TextSize = 15,
         TextXAlignment = Enum.TextXAlignment.Center,
         ZIndex = 2,
-
         TextTransparency = 1, -- In = 0.6
-
         Parent = self.box,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self.window:ConnectFor(self, self.box.MouseButton1Click, function()
         hapticEngine.click()
         if self.recording then
@@ -6498,7 +5522,6 @@ function Keybind.new(tab, properties)
             self:_startRecording()
         end
     end)
-
     -- one persistent listener: captures the next key while recording, otherwise fires the
     -- callback when the bound key is pressed. `processed` is Roblox's gameProcessedEvent, true
     -- when the input was already consumed (typing in a box, core UI), so we skip it either way
@@ -6525,18 +5548,13 @@ function Keybind.new(tab, properties)
             end
         end
     end)
-
     self.window:_wireElementHover(self)
-
     if self.description then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     self:_sizeBox(false) -- initial hug, no animation
-
     return self
 end
-
 -- width the box needs to hug the current label, floored so a single key still reads as a pill
 function Keybind:_sizeBox(animate)
     local width = math.clamp(functions.textWidth(self.window.theme.Font, 15, self.keyLabel.Text) + 28, 40, 200)
@@ -6546,7 +5564,6 @@ function Keybind:_sizeBox(animate)
         self.box.Size = UDim2.fromOffset(width, 30)
     end
 end
-
 -- deepen the glow, light the label fully and prompt for a key
 function Keybind:_startRecording()
     -- only one keybind records at a time; cancel whoever was listening before us
@@ -6561,7 +5578,6 @@ function Keybind:_startRecording()
     variables.tweenService:Create(self.glow, recordInfo, { Transparency = 0.7 }):Play()
     variables.tweenService:Create(self.keyLabel, recordInfo, { TextTransparency = 0 }):Play()
 end
-
 -- revert the glow + label and relabel to whatever value we ended up with
 function Keybind:_stopRecording()
     self.recording = false
@@ -6581,7 +5597,6 @@ function Keybind:_stopRecording()
     variables.tweenService:Create(self.glow, recordInfo, { Transparency = 0.9 }):Play()
     variables.tweenService:Create(self.keyLabel, recordInfo, { TextTransparency = 0.6 }):Play()
 end
-
 -- capture the next input while recording. Esc cancels, Backspace clears, MB1 is the click
 -- that opened us so it's ignored
 function Keybind:_capture(input)
@@ -6605,7 +5620,6 @@ function Keybind:_capture(input)
     if not key then
         return
     end
-
     local conflict
     if not self.isMenuToggle and key == self.window.settings.toggleKeybind then
         conflict =
@@ -6621,17 +5635,14 @@ function Keybind:_capture(input)
             )
         end
     end
-
     if conflict then
         self.window:Notify({ title = locale.resolve("Keybind unavailable"), content = conflict })
         self:_stopRecording()
         self.window:_flashResult(self, false) -- red: rejected
         return
     end
-
     self:_bind(key)
 end
-
 -- commit a new binding from the user: store, relabel, notify + autosave
 function Keybind:_bind(key)
     self.window:_siaUsed(self, "bind")
@@ -6640,10 +5651,8 @@ function Keybind:_bind(key)
     valueEvents.changed(self)
     self.window:_runGuarded(self, self.onChanged, key)
     self.window:_persist(self)
-
     self.window:_flashResult(self, true) -- green: bound
 end
-
 -- does this input match the bound key (either a KeyCode or a mouse button)
 function Keybind:_matches(input)
     local v = self.value
@@ -6657,7 +5666,6 @@ function Keybind:_matches(input)
     end
     return false
 end
-
 -- hold mode: arm after holdThreshold (a quick tap never counts), fire callback(true) then
 -- callback(false) once, edge-triggered off this exact press ending.
 function Keybind:_beginHold(input)
@@ -6666,12 +5674,10 @@ function Keybind:_beginHold(input)
     end
     local press = {}
     self._holdPress = press
-
     -- match the release against the exact key that started this hold, not self.value, so a
     -- rebind mid-hold still lets the original key release and fire callback(false).
     local heldKeyCode = input.KeyCode
     local heldInputType = input.UserInputType
-
     task.delay(self.holdThreshold, function()
         if self.window.unloaded or self._holdPress ~= press then
             return -- released (or rebound) before it armed
@@ -6679,7 +5685,6 @@ function Keybind:_beginHold(input)
         self._holding = true
         self.window:_runGuarded(self, self.callback, true)
     end)
-
     -- release edge off the global InputEnded (robust to synthetic input, where the original
     -- InputObject's state doesnt always transition). filed on the element so Tab:Remove drops it
     -- and a release cant fire the callback against a torn-down keybind.
@@ -6708,10 +5713,8 @@ function Keybind:_beginHold(input)
         end
     end)
 end
-
 function Keybind:Set(value, skipChanged)
     local key = coerceKey(value)
-
     -- Scripts and saved configurations may share keys between actions. The menu stays exclusive.
     if key ~= Enum.KeyCode.Unknown then
         if self.isMenuToggle then
@@ -6732,7 +5735,6 @@ function Keybind:Set(value, skipChanged)
             return
         end
     end
-
     self.value = key
     if self.recording then
         self:_stopRecording() -- also relabels + resizes for us
@@ -6740,19 +5742,16 @@ function Keybind:Set(value, skipChanged)
         self.keyLabel.Text = keyName(self.value)
         self:_sizeBox(true)
     end
-
     valueEvents.changed(self, skipChanged)
     if not skipChanged then
         self.window:_runGuarded(self, self.onChanged, self.value)
         self.window:_persist(self)
     end
 end
-
 -- Persistence: store the enum type + value so any bound KeyCode or mouse button round-trips.
 function Keybind:_serialize()
     return { tostring(self.value.EnumType), self.value.Value }
 end
-
 function Keybind:_deserialize(raw)
     -- the saved type is tostring(EnumType), e.g. "Enum.KeyCode", so strip the prefix before lookup
     local enumName = tostring(raw[1]):gsub("^Enum%.", "")
@@ -6762,13 +5761,11 @@ function Keybind:_deserialize(raw)
     if not enumOk or not enumType then
         return
     end
-
     local item = enums.itemFromValue(enumType, raw[2])
     if item then
         self:Set(item)
     end
 end
-
 function Keybind:_setShown(shown, animate)
     local w = self.window
     if shown then
@@ -6785,7 +5782,6 @@ function Keybind:_setShown(shown, animate)
         w:_reveal(self.glow, { Transparency = 1 }, animate)
     end
 end
-
 -- Re-apply the box's theme-driven fill transparency on a runtime ChangeTheme (its colour rides
 -- a themeProperty). Called on the visible tab only, so the box is shown.
 function Keybind:_refreshTheme()
@@ -6797,37 +5793,27 @@ function Keybind:_refreshTheme()
         )
         :Play()
 end
-
 moveable(Keybind)
 lockable(Keybind)
-
 return Keybind
-
-
 end
-
 __ensureNode("Rayfield/components/notification")
 __factories["Rayfield/components/notification"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Notification = {}
 Notification.__index = Notification
 Notification.__type = "Notification"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
 local constants = require(utility.constants)
 local hapticEngine = require(utility.HapticEngine)
-
 -- Timings/easings copied from Rayfield Gen1 (all Exponential, Out).
 local growInfo = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 local fadeLong = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- bg + stroke
@@ -6836,28 +5822,22 @@ local fadeShort = TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDi
 local swipeInInfo = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 -- exit "scale": shrink width + collapse height while it fades
 local shrinkInfo = TweenInfo.new(0.9, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
 local offscreenRight = UDim2.new(0.5, 360, 0.5, 0)
 local centred = UDim2.new(0.5, 0, 0.5, 0)
-
 -- Roughly what fits in the 800px stack. Past this the oldest is retired early rather than
 -- left to march off the top of the screen still running its own dwell loop.
 local maxLive = 6
-
 -- Gap between stacked notifications. Applied INSIDE each notification (as top
 -- padding on the outer frame) rather than on the container's UIListLayout, so
 -- removing one collapses its gap with it instead of dropping an external gap
 -- and making the notifications above jump up.
 local stackPadding = 8
-
 -- Auto duration from content length, clamped to a sensible window (Gen1-style)
 local function autoDuration(content)
     return math.clamp(#content * 0.06 + 3, 3, 9)
 end
-
 function Notification.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
         title = properties.title or properties.Title or "Notification",
@@ -6866,11 +5846,8 @@ function Notification.new(window, properties)
         _hovered = false,
         _dismissed = false,
     }, Notification)
-
     self.duration = properties.duration or properties.Duration or autoDuration(self.content)
-
     local hasIcon = self.icon ~= nil and self.icon ~= 0 and self.icon ~= ""
-
     -- Outer frame: the stack layout item. Invisible itself; only its height is
     -- animated (grow in / collapse the gap on exit).
     self.main = self.window:Create("Frame", {
@@ -6879,18 +5856,14 @@ function Notification.new(window, properties)
         Size = UDim2.new(1, 0, 0, 0),
         BorderSizePixel = 0,
         ZIndex = constants.zIndex.notification,
-
         Parent = self.window.notifications,
     })
-
     -- Inter-notification gap lives here (not on the stack layout) so it collapses
     -- with the card and its neighbours don't jump when it's removed.
     self.window:Create("UIPadding", {
         PaddingTop = UDim.new(0, stackPadding),
-
         Parent = self.main,
     })
-
     -- Inner body: the visible card. Centred so the exit width-shrink pulls in
     -- symmetrically from both sides.
     self.body = self.window:Create("Frame", {
@@ -6901,50 +5874,37 @@ function Notification.new(window, properties)
         Active = true, -- receives input for click-to-dismiss
         BorderSizePixel = 0,
         ZIndex = constants.zIndex.notification,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     })
-
     self.window:Create("UIGradient", {
         Rotation = 270,
         Offset = Vector2.new(0, -0.1),
-
         Parent = self.body,
     }, { Color = { "WindowColor", functions.toColorSequence } })
-
     self.window:Create("UICorner", {
         Parent = self.body,
     }, { CornerRadius = "CornerRoundness" })
-
     self.stroke = self.window:Create("UIStroke", {
         Transparency = 1, -- In = 0.95
-
         Parent = self.body,
     }, { Color = "SurfaceStroke" })
-
     self.shadow = self.window:CreateGlow(self.body, "ShadowColor", 20, 1) -- In = 0.6
-
     -- Horizontal insets; vertical padding comes from centering the row in the grown height
     self.window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, 20),
         PaddingRight = UDim.new(0, 20),
-
         Parent = self.body,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 14),
-
         Parent = self.body,
     })
-
     if hasIcon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
@@ -6953,14 +5913,11 @@ function Notification.new(window, properties)
             BorderSizePixel = 0,
             LayoutOrder = 1,
             ZIndex = constants.zIndex.notification,
-
             -- Animation
             ImageTransparency = 1, -- In = 0
-
             Parent = self.body,
         }, { ImageColor3 = "ContentColor" })
     end
-
     -- Text column fills the row minus icon + padding (container is 300 wide)
     self.container = self.window:Create("Frame", {
         Size = UDim2.fromOffset(hasIcon and 222 or 260, 0),
@@ -6969,18 +5926,14 @@ function Notification.new(window, properties)
         BorderSizePixel = 0,
         LayoutOrder = 2,
         ZIndex = constants.zIndex.notification,
-
         Parent = self.body,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Vertical,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 4),
-
         Parent = self.container,
     })
-
     self.titleLabel = self.window:Create("TextLabel", {
         Text = self.title,
         Size = UDim2.new(1, 0, 0, 0),
@@ -6991,13 +5944,10 @@ function Notification.new(window, properties)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
         ZIndex = constants.zIndex.notification,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "TitleFont" })
-
     if self.content ~= "" then
         self.descriptionLabel = self.window:Create("TextLabel", {
             Text = self.content,
@@ -7010,18 +5960,14 @@ function Notification.new(window, properties)
             TextYAlignment = Enum.TextYAlignment.Top,
             LayoutOrder = 2,
             ZIndex = constants.zIndex.notification,
-
             -- Animation
             TextTransparency = 1, -- In = 0.35
-
             Parent = self.container,
         }, { TextColor3 = "ContentColor", FontFace = "Font" })
     end
-
     -- Newest sits at the bottom of the (bottom-anchored) stack
     self.window._notificationCount = (self.window._notificationCount or 0) + 1
     self.main.LayoutOrder = self.window._notificationCount
-
     -- a callback that notifies in a loop would stack cards forever, so retire the oldest once
     -- theres more than the stack can show
     local live = self.window._liveNotifications
@@ -7036,7 +5982,6 @@ function Notification.new(window, properties)
             task.spawn(oldest._dismiss, oldest)
         end
     end
-
     -- tracked so _dismiss can drop them; notifications come and go so we cant let their
     -- connections/instances sit in the window lists until Unload
     self._connections = {
@@ -7055,27 +6000,21 @@ function Notification.new(window, properties)
             end
         end),
     }
-
     task.spawn(function()
         self:_show()
     end)
-
     return self
 end
-
 -- Height the card needs, measured without rendering (so nothing flickers into
 -- the stack before it's ready to animate).
 function Notification:_measure()
     local colWidth = self.iconLabel and 222 or 260
-
     local contentH = functions.textHeight(self.window.theme.TitleFont, 16, self.title, colWidth)
     if self.descriptionLabel then
         contentH = contentH + 4 + functions.textHeight(self.window.theme.Font, 15, self.content, colWidth)
     end
-
     return math.max(contentH, self.iconLabel and 24 or 0) + 28
 end
-
 -- Enter: grow the height, then stagger the fades (Gen1 timing).
 function Notification:_show()
     -- All sizing done before anything is visible: outer is height 0 and the body
@@ -7085,9 +6024,7 @@ function Notification:_show()
     if self._dismissed or not self.main.Parent then
         return -- evicted mid-measure; dont replay the entrance over the exit
     end
-
     hapticEngine.notify()
-
     -- Open the slot and slide the card in from the right (body starts off-right), fading as it comes
     variables.tweenService:Create(self.main, growInfo, { Size = UDim2.new(1, 0, 0, target) }):Play()
     variables.tweenService:Create(self.body, swipeInInfo, { Position = centred }):Play()
@@ -7095,7 +6032,6 @@ function Notification:_show()
     variables.tweenService:Create(self.titleLabel, fadeShort, { TextTransparency = 0 }):Play()
     variables.tweenService:Create(self.stroke, fadeLong, { Transparency = 0.95 }):Play()
     variables.tweenService:Create(self.shadow, fadeShort, { Transparency = 0.6 }):Play()
-
     task.wait(0.05)
     if self._dismissed or not self.main.Parent then
         return -- dismissed mid-stagger; dont fight the exit fade
@@ -7103,7 +6039,6 @@ function Notification:_show()
     if self.iconLabel then
         variables.tweenService:Create(self.iconLabel, fadeShort, { ImageTransparency = 0 }):Play()
     end
-
     task.wait(0.05)
     if self._dismissed or not self.main.Parent then
         return
@@ -7111,7 +6046,6 @@ function Notification:_show()
     if self.descriptionLabel then
         variables.tweenService:Create(self.descriptionLabel, fadeShort, { TextTransparency = 0.35 }):Play()
     end
-
     -- Dwell, pausing while hovered
     local elapsed = 0
     while elapsed < self.duration and not self._dismissed and self.main.Parent do
@@ -7120,27 +6054,22 @@ function Notification:_show()
             elapsed += dt
         end
     end
-
     self:_dismiss()
 end
-
 -- Exit: fade out while the card shrinks (width + height) - Gen1's exit.
 function Notification:_dismiss()
     if self._dismissed then
         return
     end
     self._dismissed = true
-
     local live = self.window._liveNotifications
     local index = live and table.find(live, self)
     if live and index then
         table.remove(live, index)
     end
-
     if not self.main.Parent then
         return
     end
-
     -- Fade everything out (runs during the shrink -> "goes transparent as it scales")
     variables.tweenService:Create(self.body, fadeLong, { BackgroundTransparency = 1 }):Play()
     variables.tweenService:Create(self.stroke, fadeLong, { Transparency = 1 }):Play()
@@ -7152,45 +6081,34 @@ function Notification:_dismiss()
     if self.iconLabel then
         variables.tweenService:Create(self.iconLabel, fadeShort, { ImageTransparency = 1 }):Play()
     end
-
     -- Shrink: narrow the card (width -90) and collapse the slot (height 0) together
     variables.tweenService:Create(self.body, shrinkInfo, { Size = UDim2.new(1, -90, 1, 0) }):Play()
     local collapse = variables.tweenService:Create(self.main, shrinkInfo, { Size = UDim2.new(1, 0, 0, 0) })
     collapse:Play()
     collapse.Completed:Wait()
-
     if not self.main.Parent then
         return
     end
-
     for _, connection in self._connections do
         self.window:Disconnect(connection)
     end
     self.window:DestroySubtree(self.main)
 end
-
 return Notification
-
-
 end
-
 __ensureNode("Rayfield/components/popup")
 __factories["Rayfield/components/popup"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Popup: a modal that dims the screen and floats a card in the centre. Modular by design -
 -- give it a title and buttons for a choice dialog, or a list of boxes for a changelog. Built
 -- from the window's own gradient/corner/stroke/shadow so it reads as part of the same UI.
-
 local Popup = {}
 Popup.__index = Popup
 Popup.__type = "Popup"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local variables = require(utility.variables)
@@ -7199,13 +6117,11 @@ local constants = require(utility.constants)
 local locale = require(utility.locale)
 local log = require(utility.log)
 local hapticEngine = require(utility.HapticEngine)
-
 -- Timings (Exponential Out, matching the notification/toast feel).
 local enterInfo = TweenInfo.new(0.5, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- card rise-in
 local fadeLong = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- fill + stroke
 local fadeShort = TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- content + shadow
 local backdropInfo = TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
 -- Card metrics.
 local cardWidth = 400
 local sidePadding = 22
@@ -7213,7 +6129,6 @@ local topPadding = 24
 local bottomPadding = 22
 local regionGap = 16 -- between header, content and footer
 local innerWidth = cardWidth - sidePadding * 2
-
 local titleSize = 18
 local subtitleSize = 14
 local contentSize = 15
@@ -7225,7 +6140,6 @@ local maxContentHeight = 300 -- content region scrolls past this
 -- the title.
 local contentInset = 4
 local contentWidth = innerWidth
-
 -- Box (changelog card) metrics.
 local boxSidePad = 16
 local boxVerticalPad = 13
@@ -7235,25 +6149,20 @@ local boxTitleSize = 15
 local boxDescSize = 14
 local boxGap = 8
 local boxWidthInset = 10 -- boxes sit a touch narrower so they clear the scrollbar
-
 -- Footer buttons.
 local buttonHeight = 40
 local buttonGap = 8
 local buttonCorner = UDim.new(1, 0) -- pill
 local buttonTextSize = 16
-
 local backdropShown = 0.5 -- how dark the dim gets
-
 -- Open popups, oldest first. Escape only ever closes the last one so two stacked popups dont
 -- both vanish on a single press. A popup torn down some other way (its window went with it)
 -- never runs Close, so entries are pruned by liveness rather than trusted to remove themselves.
 local stack = {}
-
 -- The Escape press that just closed a popup. Every open popup listens to the same InputBegan
 -- and closing the top one synchronously makes the next one topmost, so without this a single
 -- press would fall through the whole stack.
 local consumedEscape = nil
-
 -- Drop entries whose popup is gone. A popup torn down with its window never runs Close, so
 -- liveness is the only thing that can be trusted here.
 local function pruneStack()
@@ -7264,15 +6173,12 @@ local function pruneStack()
         end
     end
 end
-
 local function topmost(popup)
     pruneStack()
     return stack[#stack] == popup
 end
-
 function Popup.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
         title = properties.title or properties.Title or "Popup",
@@ -7290,36 +6196,29 @@ function Popup.new(window, properties)
         _connections = {},
         _closed = false,
     }, Popup)
-
     -- default to a single dismiss button so a bare popup still closes
     if not self.options or #self.options == 0 then
         self.options = { { text = "Okay" } }
     end
-
     self:_build()
     -- prune on the way in as well as on Escape: a window unloaded with popups open leaves
     -- dead entries behind, and nothing else would clear them until the next Escape
     pruneStack()
     table.insert(stack, self) -- built, so it has a screenGui for the liveness prune
-
     task.spawn(function()
         self:_show()
     end)
-
     return self
 end
-
 -- Register a transparency-driven instance so _show can fade it in (to `to`) and _dismiss can
 -- fade it back out (to 1). Every fadeable funnels here so the two directions stay in sync.
 function Popup:_fade(instance, prop, to)
     table.insert(self._reveal, { instance = instance, prop = prop, to = to })
     return instance
 end
-
 function Popup:_build()
     local window = self.window
     local hasIcon = self.icon ~= nil and self.icon ~= 0 and self.icon ~= ""
-
     -- Own ScreenGui so the modal sits above the window, toasts and notifications alike.
     self.screenGui = window:Create("ScreenGui", {
         Name = variables.httpService:GenerateGUID(false),
@@ -7328,10 +6227,8 @@ function Popup:_build()
         Enabled = true,
         DisplayOrder = constants.displayOrder.popup,
         ZIndexBehavior = Enum.ZIndexBehavior.Global,
-
         Parent = variables.guiContainer,
     })
-
     -- Dim backdrop, also the click-to-dismiss surface and the input sink for everything below.
     -- A plain Active frame, not a button - it only needs to swallow input, so a frame is the
     -- right primitive.
@@ -7341,13 +6238,10 @@ function Popup:_build()
         BorderSizePixel = 0,
         Size = UDim2.fromScale(1, 1),
         Active = true,
-
         BackgroundTransparency = 1, -- shown = backdropShown
-
         Parent = self.screenGui,
     })
     self:_fade(self.backdrop, "BackgroundTransparency", backdropShown)
-
     -- Card: the window's own look (white base + gradient + rounded corner + stroke + glow).
     self.card = window:Create("Frame", {
         Name = "Card",
@@ -7358,52 +6252,39 @@ function Popup:_build()
         AutomaticSize = Enum.AutomaticSize.Y,
         Active = true, -- clicks on the card never reach the backdrop
         BorderSizePixel = 0,
-
         BackgroundTransparency = 1, -- shown = 0
-
         Parent = self.screenGui,
     })
     self:_fade(self.card, "BackgroundTransparency", 0)
-
     window:Create("UIGradient", {
         Rotation = 270,
         Offset = Vector2.new(0, -0.1),
-
         Parent = self.card,
     }, { Color = { "WindowColor", functions.toColorSequence } })
-
     window:Create("UICorner", {
         Parent = self.card,
     }, { CornerRadius = "CornerRoundness" })
-
     self.cardStroke = window:Create("UIStroke", {
         Transparency = 1, -- shown = 0.95
-
         Parent = self.card,
     }, { Color = "SurfaceStroke" })
     self:_fade(self.cardStroke, "Transparency", 0.95)
-
     self.cardShadow = window:CreateGlow(self.card, "ShadowColor", 26, 1) -- shown = 0.55
     self:_fade(self.cardShadow, "Transparency", 0.55)
-
     window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, sidePadding),
         PaddingRight = UDim.new(0, sidePadding),
         PaddingTop = UDim.new(0, topPadding),
         PaddingBottom = UDim.new(0, bottomPadding),
-
         Parent = self.card,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Vertical,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, regionGap),
-
         Parent = self.card,
     })
-
     -- Pre-measure like the notifications do, then lock the card to a fixed height. Otherwise the
     -- card grows a few pixels a moment after it shows, as the brand font's glyphs finish loading
     -- and AutomaticSize re-measures the text - reads as the font "settling" after the reveal.
@@ -7411,7 +6292,6 @@ function Popup:_build()
     self:_buildHeader(hasIcon, headerHeight)
     local contentHeight = self:_buildContent()
     self:_buildFooter()
-
     local regions = 2 + (contentHeight > 0 and 1 or 0) -- header, footer, and content if present
     local cardHeight = topPadding
         + headerHeight
@@ -7421,7 +6301,6 @@ function Popup:_build()
         + regionGap * (regions - 1)
     self.card.Size = UDim2.fromOffset(cardWidth, cardHeight)
     self.card.AutomaticSize = Enum.AutomaticSize.None
-
     -- dismiss surfaces
     if self.dismissable then
         table.insert(
@@ -7449,29 +6328,23 @@ function Popup:_build()
         )
     end
 end
-
 function Popup:_buildHeader(hasIcon, headerHeight)
     local window = self.window
-
     local header = window:Create("Frame", {
         Name = "Header",
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 0, headerHeight),
         LayoutOrder = 1,
-
         Parent = self.card,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, headerIconGap),
-
         Parent = header,
     })
-
     if hasIcon then
         self:_fade(
             window:Create("ImageLabel", {
@@ -7480,33 +6353,26 @@ function Popup:_buildHeader(hasIcon, headerHeight)
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 LayoutOrder = 1,
-
                 ImageTransparency = 1, -- shown = 0
-
                 Parent = header,
             }, { ImageColor3 = "TitlingColor" }),
             "ImageTransparency",
             0
         )
     end
-
     local textColumn = window:Create("Frame", {
         Name = "Text",
         BackgroundTransparency = 1,
         Size = UDim2.new(1, hasIcon and -(headerIconSize + headerIconGap) or 0, 0, self._columnH),
         LayoutOrder = 2,
-
         Parent = header,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Vertical,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 3),
-
         Parent = textColumn,
     })
-
     self:_fade(
         window:Create("TextLabel", {
             Text = locale.t(self.title),
@@ -7516,15 +6382,12 @@ function Popup:_buildHeader(hasIcon, headerHeight)
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true,
             LayoutOrder = 1,
-
             TextTransparency = 1, -- shown = 0
-
             Parent = textColumn,
         }, { TextColor3 = "TitlingColor", FontFace = "Font" }),
         "TextTransparency",
         0
     )
-
     if self.subtitle and self.subtitle ~= "" then
         self:_fade(
             window:Create("TextLabel", {
@@ -7535,9 +6398,7 @@ function Popup:_buildHeader(hasIcon, headerHeight)
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextWrapped = true,
                 LayoutOrder = 2,
-
                 TextTransparency = 1, -- shown = 0.55
-
                 Parent = textColumn,
             }, { TextColor3 = "TitlingColor", FontFace = "Font" }),
             "TextTransparency",
@@ -7545,18 +6406,15 @@ function Popup:_buildHeader(hasIcon, headerHeight)
         )
     end
 end
-
 -- The middle region: a paragraph, a list of boxes, or nothing. Whichever it is, it lives in a
 -- scrolling frame capped at maxContentHeight so a long changelog scrolls instead of running off.
 function Popup:_buildContent()
     if (not self.content or self.content == "") and (not self.boxes or #self.boxes == 0) then
         return 0 -- title + buttons only (a plain confirm dialog)
     end
-
     local window = self.window
     local hasBoxes = self.boxes and #self.boxes > 0
     local measured = if hasBoxes then self:_measureBoxes() else self:_measureText()
-
     -- A paragraph that fits is a plain label at the header's width. Only a region that has to
     -- scroll goes in a ScrollingFrame: that clips, so a label sized off its canvas can run past
     -- the visible edge and lose the end of each line.
@@ -7564,9 +6422,7 @@ function Popup:_buildContent()
         self:_buildParagraph(self.card, UDim2.new(1, 0, 0, measured)).LayoutOrder = 2
         return measured
     end
-
     local viewHeight = math.min(measured, maxContentHeight) + contentInset * 2
-
     local content = window:Create("ScrollingFrame", {
         Name = "Content",
         BackgroundTransparency = 1,
@@ -7578,30 +6434,24 @@ function Popup:_buildContent()
         ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
         ScrollingDirection = Enum.ScrollingDirection.Y,
         LayoutOrder = 2,
-
         ScrollBarImageTransparency = 1, -- shown = 0.8, fades in with the rest
-
         Parent = self.card,
     })
     self:_fade(content, "ScrollBarImageTransparency", 0.8)
-
     -- the scroll clips, so pad the region to keep box strokes off the edge
     window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, contentInset),
         PaddingRight = UDim.new(0, contentInset),
         PaddingTop = UDim.new(0, contentInset),
         PaddingBottom = UDim.new(0, contentInset),
-
         Parent = content,
     })
-
     if hasBoxes then
         window:Create("UIListLayout", {
             FillDirection = Enum.FillDirection.Vertical,
             HorizontalAlignment = Enum.HorizontalAlignment.Center,
             SortOrder = Enum.SortOrder.LayoutOrder,
             Padding = UDim.new(0, boxGap),
-
             Parent = content,
         })
         for index, box in self.boxes do
@@ -7611,10 +6461,8 @@ function Popup:_buildContent()
         -- fixed width, the same one it was measured at, rather than a share of the canvas
         self:_buildParagraph(content, UDim2.fromOffset(contentWidth, measured))
     end
-
     return viewHeight
 end
-
 function Popup:_buildParagraph(parent, size)
     return self:_fade(
         self.window:Create("TextLabel", {
@@ -7625,16 +6473,13 @@ function Popup:_buildParagraph(parent, size)
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = Enum.TextYAlignment.Top,
             TextWrapped = true,
-
             TextTransparency = 1, -- shown = 0.5
-
             Parent = parent,
         }, { TextColor3 = "ContentColor", FontFace = "Font" }),
         "TextTransparency",
         0.5
     )
 end
-
 -- One changelog box: a card in the element-panel style (gradient stroke sheen), icon optional,
 -- a semibold title and a softer description.
 function Popup:_buildBox(parent, box, order)
@@ -7642,42 +6487,33 @@ function Popup:_buildBox(parent, box, order)
     box = if typeof(box) == "table" then box else { title = tostring(box) }
     local hasIcon = box.icon ~= nil and box.icon ~= 0 and box.icon ~= ""
     local frameH, titleH, descH, columnH = self:_measureBox(box)
-
     local frame = window:Create("Frame", {
         Name = "Box",
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         Size = UDim2.new(1, -boxWidthInset, 0, frameH),
         LayoutOrder = order,
-
         BackgroundTransparency = 1, -- shown = 0
-
         Parent = parent,
     })
     self:_fade(frame, "BackgroundTransparency", 0)
-
     local stroke = window:StyleElementPanel(frame)
     self:_fade(stroke, "Transparency", window.theme.ElementStrokeTransparency)
-
     window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, boxSidePad),
         PaddingRight = UDim.new(0, boxSidePad),
         PaddingTop = UDim.new(0, boxVerticalPad),
         PaddingBottom = UDim.new(0, boxVerticalPad),
-
         Parent = frame,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, boxIconGap),
-
         Parent = frame,
     })
-
     if hasIcon then
         self:_fade(
             window:Create("ImageLabel", {
@@ -7686,32 +6522,25 @@ function Popup:_buildBox(parent, box, order)
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 LayoutOrder = 1,
-
                 ImageTransparency = 1, -- shown = 0
-
                 Parent = frame,
             }, { ImageColor3 = "ContentColor" }),
             "ImageTransparency",
             0
         )
     end
-
     local textColumn = window:Create("Frame", {
         BackgroundTransparency = 1,
         Size = UDim2.new(1, hasIcon and -(boxIconSize + boxIconGap) or 0, 0, columnH),
         LayoutOrder = 2,
-
         Parent = frame,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Vertical,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 3),
-
         Parent = textColumn,
     })
-
     self:_fade(
         window:Create("TextLabel", {
             Text = locale.t(box.title or box.Title or ""),
@@ -7721,15 +6550,12 @@ function Popup:_buildBox(parent, box, order)
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true,
             LayoutOrder = 1,
-
             TextTransparency = 1, -- shown = 0
-
             Parent = textColumn,
         }, { TextColor3 = "ContentColor", FontFace = "TitleFont" }),
         "TextTransparency",
         0
     )
-
     local description = box.description or box.Description
     if description and description ~= "" then
         self:_fade(
@@ -7742,9 +6568,7 @@ function Popup:_buildBox(parent, box, order)
                 TextYAlignment = Enum.TextYAlignment.Top,
                 TextWrapped = true,
                 LayoutOrder = 2,
-
                 TextTransparency = 1, -- shown = 0.65
-
                 Parent = textColumn,
             }, { TextColor3 = "ContentColor", FontFace = "Font" }),
             "TextTransparency",
@@ -7752,19 +6576,15 @@ function Popup:_buildBox(parent, box, order)
         )
     end
 end
-
 function Popup:_buildFooter()
     local window = self.window
-
     local footer = window:Create("Frame", {
         Name = "Footer",
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 0, buttonHeight),
         LayoutOrder = 3,
-
         Parent = self.card,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -7772,15 +6592,12 @@ function Popup:_buildFooter()
         HorizontalFlex = Enum.UIFlexAlignment.Fill, -- buttons share the row evenly
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, buttonGap),
-
         Parent = footer,
     })
-
     for index, option in self.options do
         self:_buildButton(footer, option, index)
     end
 end
-
 -- One footer button. Neutral matches the element body; "primary" and "danger" tint it green/red
 -- the way the library flags a good or destructive action.
 function Popup:_buildButton(parent, option, order)
@@ -7789,7 +6606,6 @@ function Popup:_buildButton(parent, option, order)
     local style = option.style or option.Style or "neutral"
     local label = option.text or option.Text or option.name or option.Name or "Okay"
     local callback = option.callback or option.Callback
-
     -- flat fills so hover just tweens the colour (no overlay). neutral takes a faint white edge
     -- so it recedes; the accents carry their own colour and a bolder edge.
     local restColor, hoverColor, edgeColor, strokeShown
@@ -7803,31 +6619,24 @@ function Popup:_buildButton(parent, option, order)
         restColor, hoverColor, edgeColor, strokeShown =
             window.theme.NeutralButton, window.theme.NeutralButtonHover, window.theme.NeutralButtonStroke, 0.85
     end
-
     local button = window:Create("Frame", {
         Name = "Button",
         BackgroundColor3 = restColor,
         BorderSizePixel = 0,
         Size = UDim2.new(0, 0, 0, buttonHeight),
         LayoutOrder = order,
-
         BackgroundTransparency = 1, -- shown = 0
-
         Parent = parent,
     })
     self:_fade(button, "BackgroundTransparency", 0)
-
     window:Create("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill, Parent = button })
     window:Create("UICorner", { CornerRadius = buttonCorner, Parent = button })
-
     local stroke = window:Create("UIStroke", {
         Color = edgeColor,
         Transparency = 1, -- shown = strokeShown
-
         Parent = button,
     })
     self:_fade(stroke, "Transparency", strokeShown)
-
     self:_fade(
         window:Create("TextLabel", {
             Text = locale.t(label),
@@ -7836,27 +6645,22 @@ function Popup:_buildButton(parent, option, order)
             TextSize = buttonTextSize,
             TextXAlignment = Enum.TextXAlignment.Center,
             TextTruncate = Enum.TextTruncate.AtEnd,
-
             -- adaptive: black or white by the fill's luminance, so every style stays readable
             TextColor3 = functions.contrastText(restColor),
             TextTransparency = 1, -- shown = 0
-
             Parent = button,
         }, { FontFace = "Font" }),
         "TextTransparency",
         0
     )
-
     local interact = window:Create("TextButton", {
         Text = "",
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
         BorderSizePixel = 0,
         ZIndex = 2,
-
         Parent = button,
     })
-
     local hoverInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     table.insert(
         self._connections,
@@ -7873,7 +6677,6 @@ function Popup:_buildButton(parent, option, order)
             variables.tweenService:Create(button, hoverInfo, { BackgroundColor3 = restColor }):Play()
         end)
     )
-
     table.insert(
         self._connections,
         window:Connect(interact.MouseButton1Click, function()
@@ -7896,7 +6699,6 @@ function Popup:_buildButton(parent, option, order)
         end)
     )
 end
-
 -- Measure the header parts once and stash them, so both the card height and the header's own
 -- fixed layout use the same numbers. Everything is sized off these, so nothing re-measures on
 -- screen once the font's glyphs land. Returns the header row height.
@@ -7909,13 +6711,11 @@ function Popup:_measureHeader(hasIcon)
     self._columnH = self._titleH + (if self._subH > 0 then 3 + self._subH else 0)
     return math.max(self._columnH, if hasIcon then headerIconSize else 0)
 end
-
 -- Height a paragraph needs at the content region's width.
 function Popup:_measureText()
     -- measure what actually renders: the label shows the translated string
     return functions.textHeight(self.window.theme.Font, contentSize, locale.resolve(self.content), contentWidth)
 end
-
 -- Every measurement one box needs: its frame height (content + padding), its title and
 -- description text heights, and the text column height. Both the card sizing and the box build
 -- read from here, so a box is built at a fixed size rather than auto-sizing (which re-measures).
@@ -7923,7 +6723,6 @@ function Popup:_measureBox(box)
     box = if typeof(box) == "table" then box else { title = tostring(box) }
     local hasIcon = box.icon ~= nil and box.icon ~= 0 and box.icon ~= ""
     local textWidth = contentWidth - boxWidthInset - boxSidePad * 2 - (if hasIcon then boxIconSize + boxIconGap else 0)
-
     local titleH = functions.textHeight(
         self.window.theme.TitleFont,
         boxTitleSize,
@@ -7935,12 +6734,10 @@ function Popup:_measureBox(box)
     if description and description ~= "" then
         descH = functions.textHeight(self.window.theme.Font, boxDescSize, locale.resolve(description), textWidth)
     end
-
     local columnH = titleH + (if descH > 0 then 3 + descH else 0)
     local frameH = math.max(columnH, if hasIcon then boxIconSize else 0) + boxVerticalPad * 2
     return frameH, titleH, descH, columnH
 end
-
 -- Total height every box stacks to, so the content region knows when to start scrolling.
 function Popup:_measureBoxes()
     local total = 0
@@ -7952,116 +6749,89 @@ function Popup:_measureBoxes()
     end
     return total
 end
-
 -- Enter: darken the backdrop, drift the card up into place and fade everything in. No UIScale -
 -- scaling the card scales its text, which reads as the font size settling after the reveal.
 function Popup:_show()
     if not self.screenGui.Parent then
         return
     end
-
     hapticEngine.notify()
-
     variables.tweenService:Create(self.card, enterInfo, { Position = UDim2.new(0.5, 0, 0.5, 0) }):Play()
-
     for _, entry in self._reveal do
         local info = if entry.instance == self.backdrop then backdropInfo else fadeLong
         variables.tweenService:Create(entry.instance, info, { [entry.prop] = entry.to }):Play()
     end
 end
-
 -- Exit: fade everything back out while the card drifts down a touch, then tear it all down.
 function Popup:Close()
     if self._closed then
         return
     end
     self._closed = true
-
     local index = table.find(stack, self)
     if index then
         table.remove(stack, index)
     end
-
     for _, connection in self._connections do
         self.window:Disconnect(connection)
     end
     self._connections = {}
-
     if not self.screenGui.Parent then
         return
     end
-
     variables.tweenService:Create(self.card, fadeShort, { Position = UDim2.new(0.5, 0, 0.5, 10) }):Play()
-
     for _, entry in self._reveal do
         variables.tweenService:Create(entry.instance, fadeShort, { [entry.prop] = 1 }):Play()
     end
-
     task.delay(fadeShort.Time, function()
         self.window:DestroySubtree(self.screenGui)
     end)
 end
-
 return Popup
-
-
 end
-
 __ensureNode("Rayfield/components/progress")
 __factories["Rayfield/components/progress"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- A progress bar: a title with a readout beside it and a filled track underneath. Read-only,
 -- so it carries no flag and saves nothing. It takes a range the way the slider does, and it
 -- borrows the slider's track wholesale - same SliderBackground, same SliderProgress fill, same
 -- accent glow - so the two read as one family and a theme for one already fits the other.
-
 local Progress = {}
 Progress.__index = Progress
 Progress.__type = "Progress"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
 local moveable = require(utility.moveable)
 local locale = require(utility.locale)
-
 local rowHeight = 60
 local trackHeight = 8
 local inset = 20 -- left and right, matching the other elements' content inset
-
 -- Stepped bars run a little thinner than a continuous one, so a row of them doesn't read as
 -- heavy as a single solid track.
 local stepHeight = 6
 local stepGap = 6
-
 local titleSize = 16
 local readoutSize = 14
 local readoutTransparency = 0.4
-
 local fillInfo = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- The slider's fill gradient, so a filled track looks the same in both elements.
 local fillTransparency = NumberSequence.new({
     NumberSequenceKeypoint.new(0, 0.85),
     NumberSequenceKeypoint.new(1, 0),
 })
-
 -- The waiting sweep: the fill grows out from the left edge and empties back into it, over and
 -- over. Roblox repeats and reverses it natively, so there is no loop of ours to run, nothing to
 -- cancel by hand, and nothing left running once the window goes. It also never leaves the
 -- track, so the fill's rounded ends are never clipped square against the track's own corner.
 local sweepSeconds = 0.9
 local sweepInfo = TweenInfo.new(sweepSeconds, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut, -1, true)
-
 local function finite(value: unknown): number?
     local number = tonumber(value)
     if number == nil or number ~= number or math.abs(number) == math.huge then
@@ -8069,56 +6839,44 @@ local function finite(value: unknown): number?
     end
     return number
 end
-
 function Progress.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     -- steps: the track becomes that many segments, and unless a range says otherwise the value
     -- counts them, so Set(3) on a 5-step bar means three done.
     local steps = finite(properties.steps or properties.Steps)
     steps = if steps and steps >= 2 then math.floor(steps) else nil
-
     local range = properties.range or properties.Range
     local min = finite(range and range[1]) or 0
     local max = finite(range and range[2]) or steps or 1
     if min > max then
         min, max = max, min
     end
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
         name = properties.name or properties.Name or "Progress",
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
-
         min = min,
         max = max,
         steps = steps,
         value = 0, -- settled by the Set below, once the range is in place
-
         -- a readout of your own, or a formatter for it; without either it's a percentage
         text = properties.text or properties.Text,
         format = properties.format or properties.Format,
         showValue = if properties.showValue == nil then true else properties.showValue == true,
         indeterminate = properties.indeterminate or properties.Indeterminate or false,
     }, Progress)
-
     self.value = self:_clamp(finite(properties.value or properties.Value) or min)
-
     self:_build()
-
     if self.description then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     return self
 end
-
 function Progress:_clamp(value: number): number
     return math.clamp(finite(value) or self.min, self.min, self.max)
 end
-
 -- Where the value sits in its range, 0 to 1. An empty range is a full bar, not a divide by zero.
 function Progress:_ratio(): number
     local span = self.max - self.min
@@ -8127,13 +6885,11 @@ function Progress:_ratio(): number
     end
     return (self.value - self.min) / span
 end
-
 -- How many segments are filled at the current value.
 function Progress:_filledSteps(): number
     local count = self.steps :: number
     return math.clamp(math.round(self:_ratio() * count), 0, count)
 end
-
 function Progress:_readout(): string
     if self.text then
         return locale.resolve(self.text)
@@ -8150,22 +6906,17 @@ function Progress:_readout(): string
     end
     return string.format("%d%%", math.round(self:_ratio() * 100))
 end
-
 function Progress:_build()
     self.main = self.window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, rowHeight),
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
-
     -- Title row: name left, readout hard right, both centred on the same line
     self.container = self.window:Create("Frame", {
         Size = UDim2.new(0, 170, 0, titleSize),
@@ -8173,37 +6924,29 @@ function Progress:_build()
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 6),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
             Size = UDim2.fromOffset(16, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             -- Animation
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
-
         Size = UDim2.fromOffset(250, titleSize),
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
@@ -8212,16 +6955,12 @@ function Progress:_build()
         TextXAlignment = Enum.TextXAlignment.Left,
         TextWrapped = true,
         LayoutOrder = 1,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self.readout = self.window:Create("TextLabel", {
         Text = self:_readout(),
-
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -inset, 0, 20),
         Size = UDim2.fromOffset(50, readoutSize),
@@ -8231,18 +6970,14 @@ function Progress:_build()
         TextSize = readoutSize,
         TextXAlignment = Enum.TextXAlignment.Right,
         Visible = self.showValue,
-
         -- Animation
         TextTransparency = 1, -- In = readoutTransparency
-
         Parent = self.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     if self.steps then
         self:_buildSteps()
         return
     end
-
     -- Track, sized and coloured exactly like the slider's. No ClipsDescendants: the fill is
     -- kept inside the track by its own geometry instead, so its rounded ends stay round -
     -- a rectangular clip would square them off against the track's rounded corner.
@@ -8251,18 +6986,13 @@ function Progress:_build()
         Position = UDim2.new(0.5, 0, 1, -16),
         Size = UDim2.new(1, -inset * 2, 0, trackHeight),
         BorderSizePixel = 0,
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     }, { BackgroundColor3 = "SliderBackground" })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
-
         Parent = self.track,
     })
-
     self.fill = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.fromScale(0, 0.5),
@@ -8270,58 +7000,44 @@ function Progress:_build()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 2,
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.track,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
-
         Parent = self.fill,
     })
-
     self.window:Create("UIGradient", {
         Offset = Vector2.new(0, 0.5),
         Rotation = 2,
         Transparency = fillTransparency,
-
         Parent = self.fill,
     }, { Color = { "SliderProgress", functions.toColorSequence } })
-
     self.fillGlow = self.window:CreateGlow(self.fill, "AccentColor", 20, 1)
-
     if self.indeterminate then
         self:_startSweep()
     end
 end
-
 -- A row of segments in place of the track. Each fills whole, so the bar reads as a count of
 -- stages rather than a distance travelled.
 function Progress:_buildSteps()
     local count = self.steps :: number
-
     self.track = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 1),
         Position = UDim2.new(0.5, 0, 1, -17),
         Size = UDim2.new(1, -inset * 2, 0, stepHeight),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, stepGap),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.track,
     })
-
     self.stepFrames = {}
     for index = 1, count do
         -- the scale share, less this segment's cut of the gaps, so the row lands exactly full
@@ -8332,62 +7048,46 @@ function Progress:_buildSteps()
             -- no literal colour: Create applies the theme first and plain properties second, so
             -- a white here would paint straight over SliderBackground and the empty segments
             -- would read white in every theme
-
             BackgroundTransparency = 1, -- In = 0
-
             Parent = self.track,
         }, { BackgroundColor3 = "SliderBackground" })
-
         self.window:Create("UICorner", {
             CornerRadius = UDim.new(1, 0),
-
             Parent = segment,
         })
-
         -- the filled face, laid over the empty one and faded in once its stage is reached
         local fill = self.window:Create("Frame", {
             Size = UDim2.fromScale(1, 1),
             BackgroundColor3 = Color3.fromRGB(255, 255, 255),
             BorderSizePixel = 0,
             ZIndex = 2,
-
             BackgroundTransparency = 1, -- In = 0 once this stage is reached
-
             Parent = segment,
         })
-
         self.window:Create("UICorner", {
             CornerRadius = UDim.new(1, 0),
-
             Parent = fill,
         })
-
         -- no transparency ramp here: the slider fades its fill in over a long track, but across
         -- a segment this short the same ramp just washes it out to white
         self.window:Create("UIGradient", {
             Rotation = 90,
-
             Parent = fill,
         }, { Color = { "SliderProgress", functions.toColorSequence } })
-
         table.insert(self.stepFrames, { segment = segment, fill = fill })
     end
 end
-
 -- With no value to show, the fill grows from the left edge and empties back into it.
 function Progress:_startSweep()
     if self._sweep or self.steps then
         return -- already sweeping, and a row of stages has nothing to sweep
     end
-
     self.fill.AnchorPoint = Vector2.new(0, 0.5)
     self.fill.Position = UDim2.fromScale(0, 0.5)
     self.fill.Size = UDim2.fromScale(0, 1)
-
     self._sweep = variables.tweenService:Create(self.fill, sweepInfo, { Size = UDim2.fromScale(1, 1) })
     self._sweep:Play()
 end
-
 function Progress:_stopSweep()
     if not self._sweep then
         return
@@ -8397,10 +7097,8 @@ function Progress:_stopSweep()
     self.fill.AnchorPoint = Vector2.new(0, 0.5)
     self.fill.Position = UDim2.fromScale(0, 0.5)
 end
-
 function Progress:_render(animate: boolean?)
     self.readout.Text = self:_readout()
-
     if self.steps then
         -- while hidden every face is transparent; _setShown paints the right ones on the way in
         if not self._shown then
@@ -8417,7 +7115,6 @@ function Progress:_render(animate: boolean?)
         end
         return
     end
-
     local size = UDim2.fromScale(self:_ratio(), 1)
     if animate == false then
         self.fill.Size = size
@@ -8425,28 +7122,22 @@ function Progress:_render(animate: boolean?)
         variables.tweenService:Create(self.fill, fillInfo, { Size = size }):Play()
     end
 end
-
 -- Set the value. Outside the range it's clamped; anything that isn't a number reads as the floor.
 function Progress:Set(value)
     self.value = self:_clamp(value)
-
     if self.indeterminate then
         self.indeterminate = false
         self:_stopSweep()
     end
-
     self:_render()
 end
-
 function Progress:Get(): number
     return self.value
 end
-
 -- Where the value sits in its range, 0 to 1.
 function Progress:GetPercentage(): number
     return self:_ratio()
 end
-
 -- Move the range. The value comes with it, clamped into whatever the new range allows.
 function Progress:SetRange(min, max)
     min = finite(min) or self.min
@@ -8454,18 +7145,15 @@ function Progress:SetRange(min, max)
     if min > max then
         min, max = max, min
     end
-
     self.min, self.max = min, max
     self.value = self:_clamp(self.value)
     self:_render()
 end
-
 -- Replace the readout with your own line, or pass nil to go back to the formatter/percentage.
 function Progress:SetText(text)
     self.text = text
     self.readout.Text = self:_readout()
 end
-
 -- Swap between a real value and the waiting sweep.
 function Progress:SetIndeterminate(state)
     state = state == true
@@ -8473,7 +7161,6 @@ function Progress:SetIndeterminate(state)
         return
     end
     self.indeterminate = state
-
     if state then
         self:_startSweep()
     else
@@ -8481,19 +7168,15 @@ function Progress:SetIndeterminate(state)
         self:_render(false)
     end
 end
-
 function Progress:_setShown(shown, animate)
     local w = self.window
-
     self._shown = shown
     w:_reveal(self.readout, { TextTransparency = if shown then readoutTransparency else 1 }, animate)
-
     if shown then
         w:_revealCommon(self, animate)
     else
         w:_hideCommon(self, animate)
     end
-
     if self.steps then
         local filled = self:_filledSteps()
         for index, step in self.stepFrames do
@@ -8502,12 +7185,10 @@ function Progress:_setShown(shown, animate)
         end
         return
     end
-
     w:_reveal(self.track, { BackgroundTransparency = if shown then 0 else 1 }, animate)
     w:_reveal(self.fill, { BackgroundTransparency = if shown then 0 else 1 }, animate)
     w:_reveal(self.fillGlow, { Transparency = if shown then w.theme.AccentGlow else 1 }, animate)
 end
-
 function Progress:Remove()
     if self.Destroy then
         self:Destroy()
@@ -8519,43 +7200,31 @@ function Progress:Remove()
     end
     self.main:Destroy()
 end
-
 moveable(Progress)
-
 return Progress
-
-
 end
-
 __ensureNode("Rayfield/components/search")
 __factories["Rayfield/components/search"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Search: a pill that takes over the tab strip and searches every page at once. The Search
 -- action toggles it; while open the tab selector hides and every content tab's elements are
 -- gathered into one results page, filtered as you type. Closing puts everything back exactly
 -- where it was. Values ported from the RF2 design (Window.Search).
-
 local utility = script.Parent.Parent.utility
 local variables = require(utility.variables)
 local constants = require(utility.constants)
 local locale = require(utility.locale)
 local action = require(script.Parent.action)
-
 local search = {}
-
 -- crossfade between the tab strip and the search pill, and the search parts fading in/out
 local swapInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- resting/lit brightness for the Search action icon, matching the other topbar actions
 local iconRest = 0.6
 local iconLit = 0.2
-
 -- Cache fields when search opens or the metadata changes. Keep them separate so
 -- a fuzzy match can't start in one control's name and finish in another's.
 local function unitFields(unit)
@@ -8565,7 +7234,6 @@ local function unitFields(unit)
             table.insert(fields, string.lower(text))
         end
     end
-
     local function localized(source)
         add(source)
         local translated = locale.resolve(source)
@@ -8573,7 +7241,6 @@ local function unitFields(unit)
             add(translated)
         end
     end
-
     local function walk(element)
         if element._effectiveVisible == false then
             return
@@ -8591,12 +7258,10 @@ local function unitFields(unit)
             end
         end
     end
-
     localized(unit.tab.name)
     walk(unit)
     return fields
 end
-
 -- For longer words, allow one missed, extra, replaced or transposed letter.
 -- The first mismatch determines the only possible edit.
 local function oneEdit(word, query)
@@ -8621,7 +7286,6 @@ local function oneEdit(word, query)
     end
     return true
 end
-
 -- Match characters in order, e.g. "wlkspd" in "Walk Speed".
 local function matches(fields, query, characters, checkTypos)
     for _, field in fields do
@@ -8649,7 +7313,6 @@ local function matches(fields, query, characters, checkTypos)
     end
     return false
 end
-
 -- Every top-level element across the real content pages (the settings page and other
 -- neglected tabs aren't pages you search). Sections are headers, so skip them.
 local function collectUnits(window)
@@ -8666,7 +7329,6 @@ local function collectUnits(window)
     end
     return units
 end
-
 -- Fade the pill's fill, stroke, shadow, icon and field in or out together.
 local function setPillShown(window, shown, info)
     variables.tweenService
@@ -8679,7 +7341,6 @@ local function setPillShown(window, shown, info)
     variables.tweenService:Create(window.searchIcon, info, { ImageTransparency = if shown then 0.65 else 1 }):Play()
     variables.tweenService:Create(window.searchInput, info, { TextTransparency = if shown then 0.2 else 1 }):Play()
 end
-
 -- Show/hide the content tab pills as the strip swaps with the search field. The sidebar rail
 -- isn't in the field's way, so it stays put and keeps showing where you were.
 local function setTabsShown(window, shown, info)
@@ -8695,7 +7356,6 @@ local function setTabsShown(window, shown, info)
         end
     end
 end
-
 -- Toggle each unit's visibility against the query. Empty query shows everything, so the
 -- open field doubles as a browse-all-pages view.
 local function applyFilter(window, query)
@@ -8717,7 +7377,6 @@ local function applyFilter(window, query)
     end
     window.searchEmpty.Visible = not anyVisible and query ~= ""
 end
-
 -- Pull every unit into the results page, remembering where each came from, and lay them out
 -- grouped by page in creation order.
 local function gatherUnits(window)
@@ -8732,7 +7391,6 @@ local function gatherUnits(window)
             homeParent = main.Parent,
             homeOrder = main.LayoutOrder,
         })
-
         main.LayoutOrder = order * 10
         main.Parent = window.searchPage
         main.Visible = true
@@ -8743,7 +7401,6 @@ local function gatherUnits(window)
         end
     end
 end
-
 -- Put every unit back in the tab it came from, at its original order. Guards a unit whose
 -- element was removed mid-search (its frame is gone).
 local function restoreUnits(window)
@@ -8762,7 +7419,6 @@ local function restoreUnits(window)
     end
     window._searchUnits = {}
 end
-
 -- A tab lock changes which controls belong in the results, including whole groups.
 function search.regroup(window)
     if window._searching then
@@ -8771,7 +7427,6 @@ function search.regroup(window)
         applyFilter(window, window.searchInput.Text)
     end
 end
-
 function search.refresh(window)
     if not window._searching then
         return
@@ -8781,7 +7436,6 @@ function search.refresh(window)
     end
     applyFilter(window, window.searchInput.Text)
 end
-
 function search.open(window)
     -- minimised: the results page would render outside the collapsed bar and steal focus
     if window._searching or window.minimised or not window:_interactive() then
@@ -8793,11 +7447,9 @@ function search.open(window)
         end
     end
     window._searching = true
-
     gatherUnits(window)
     applyFilter(window, "")
     window:_jumpTo(window.searchPage)
-
     -- strip swaps for the field
     setTabsShown(window, false, swapInfo)
     task.delay(swapInfo.Time, function()
@@ -8805,14 +7457,11 @@ function search.open(window)
             window.tabList.Visible = false
         end
     end)
-
     window.searchPill.Visible = true
     setPillShown(window, true, swapInfo)
     window.searchInput:CaptureFocus()
-
     variables.tweenService:Create(window.searchAction.iconLabel, swapInfo, { ImageTransparency = iconLit }):Play()
 end
-
 -- config.showTabs: fade the tab strip back in (false when the caller hides the window).
 -- config.jumpTo: the page to slide back to, or false to leave navigation to the caller.
 function search.close(window, config)
@@ -8821,32 +7470,26 @@ function search.close(window, config)
     end
     config = config or {}
     window._searching = false
-
     window.searchInput.Text = ""
     window.searchInput:ReleaseFocus()
     window.searchEmpty.Visible = false
-
     restoreUnits(window)
     local target = if config.jumpTo == nil then window.selectedTab and window.selectedTab.tabPage else config.jumpTo
     if target then
         window:_jumpTo(target)
     end
-
     setPillShown(window, false, swapInfo)
     task.delay(swapInfo.Time, function()
         if not window._searching then
             window.searchPill.Visible = false
         end
     end)
-
     if config.showTabs then
         window.tabList.Visible = true
         setTabsShown(window, true, swapInfo)
     end
-
     variables.tweenService:Create(window.searchAction.iconLabel, swapInfo, { ImageTransparency = iconRest }):Play()
 end
-
 function search.toggle(window)
     if window._searching then
         search.close(window, { showTabs = true })
@@ -8854,17 +7497,14 @@ function search.toggle(window)
         search.open(window)
     end
 end
-
 -- Keep the field in step with the rail: it sits over the card, so it's as wide as the card is.
 function search.railWidth(window, width)
     if window.searchPill then
         window.searchPill.Size = UDim2.new(1, -(width + 30), 0, 35)
     end
 end
-
 function search.build(window)
     window._searching = false
-
     -- Results page: a page like a tab's, holding whatever the search gathers.
     window.searchPage = window:Create("ScrollingFrame", {
         Name = "Search",
@@ -8878,29 +7518,23 @@ function search.build(window)
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.Y,
         LayoutOrder = 2000, -- sits after every tab page
-
         Parent = window.elements,
     })
-
     window:Create("UIListLayout", {
         Padding = UDim.new(0, 7),
         FillDirection = Enum.FillDirection.Vertical,
         VerticalAlignment = Enum.VerticalAlignment.Top,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = window.searchPage,
     })
-
     -- under a sidebar the field floats over the top of the card rather than replacing a strip,
     -- so the results start below where it lands instead of under it
     window:Create("UIPadding", {
         PaddingTop = UDim.new(0, if window.layout.mode == "sidebar" then 53 else 10),
         PaddingBottom = UDim.new(0, 33),
-
         Parent = window.searchPage,
     })
-
     -- Empty state, floated over the content area rather than in the results list so it centres
     -- cleanly. Only shown when a query matches nothing.
     window.searchEmpty = window:Create("TextLabel", {
@@ -8915,17 +7549,14 @@ function search.build(window)
         Size = UDim2.fromOffset(200, 20),
         Visible = false,
         ZIndex = 3,
-
         Parent = window.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- Search pill: takes the tab strip's row, or the head of the content card when the tabs
     -- are down the side. Ported from Window.Search.
     local sidebarLayout = window.layout.mode == "sidebar"
     -- the strip's own row in the top layout; a hair inside the card's top edge in the sidebar,
     -- where search.railWidth keeps the width in step with the rail as it collapses
     local top = if sidebarLayout then window.layout.chromeHeight + 8 else window.layout.tabStripTop + 1
-
     window.searchPill = window:Create("Frame", {
         Name = "SearchBar",
         AnchorPoint = Vector2.new(if sidebarLayout then 1 else 0.5, 0),
@@ -8934,37 +7565,27 @@ function search.build(window)
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 10,
-
         BackgroundTransparency = 1, -- shown = 0.9
         Visible = false,
-
         Parent = window.main,
     })
-
     window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = window.searchPill,
     })
-
     window.searchStroke = window:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Thickness = 1,
-
         Transparency = 1, -- shown = 0.85
-
         Parent = window.searchPill,
     })
-
     window.searchShadow = window:Create("UIShadow", {
         BlurRadius = UDim.new(0, 20),
         Color = Color3.fromRGB(255, 255, 255),
         ZIndex = -1,
-
         Transparency = 1, -- shown = 0.92
-
         Parent = window.searchPill,
     })
-
     window.searchIcon = window:Create("ImageLabel", {
         Image = "rbxassetid://" .. tostring(constants.icons.search),
         AnchorPoint = Vector2.new(0, 0.5),
@@ -8972,12 +7593,9 @@ function search.build(window)
         Size = UDim2.fromOffset(16, 16),
         BackgroundTransparency = 1,
         ZIndex = 10,
-
         ImageTransparency = 1, -- shown = 0.65
-
         Parent = window.searchPill,
     }, { ImageColor3 = "ContentColor" })
-
     window.searchInput = window:Create("TextBox", {
         Text = "",
         PlaceholderText = locale.t("Search all pages"),
@@ -8990,24 +7608,19 @@ function search.build(window)
         ClearTextOnFocus = false,
         ClipsDescendants = true,
         ZIndex = 10,
-
         TextTransparency = 1, -- shown = 0.2
-
         Parent = window.searchPill,
     }, { TextColor3 = "ContentColor", FontFace = "Font", PlaceholderColor3 = "PlaceholderColor" })
-
     window:Connect(window.searchInput:GetPropertyChangedSignal("Text"), function()
         if window._searching then
             applyFilter(window, window.searchInput.Text)
         end
     end)
-
     -- Search action: last in the row (leftmost), toggles the field.
     window.searchAction = action.new(window, {
         name = "Search",
         icon = constants.icons.search,
         order = 4,
-
         callback = function()
             search.toggle(window)
         end,
@@ -9017,35 +7630,26 @@ function search.build(window)
         return window._searching
     end
 end
-
 return search
-
-
 end
-
 __ensureNode("Rayfield/components/section")
 __factories["Rayfield/components/section"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Section = {}
 Section.__index = Section
 Section.__type = "Section"
-
 local variables = require(script.Parent.Parent.utility.variables)
 local motion = TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 local constants = require(script.Parent.Parent.utility.constants)
 local flagNames = require(script.Parent.Parent.utility.flagNames)
 local moveable = require(script.Parent.Parent.utility.moveable)
 local locale = require(script.Parent.Parent.utility.locale)
-
 function Section.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local collapsed = (properties.collapsed or properties.Collapsed) == true
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
@@ -9055,11 +7659,9 @@ function Section.new(tab, properties)
         name = properties.name or properties.Name or "Section",
         icon = properties.icon or properties.Icon,
     }, Section)
-
     -- first element in a tab shouldn't get extra space above it, only sections that
     -- follow something. this section isn't registered yet so an empty list means first.
     local topSpace = if #self.tab.elements == 0 then 0 else 13
-
     self.main = self.window:Create(if self.collapsible then "TextButton" else "Frame", {
         Size = UDim2.new(1, -40, 0, 20 + topSpace),
         BorderSizePixel = 0,
@@ -9067,7 +7669,6 @@ function Section.new(tab, properties)
         BackgroundTransparency = 1,
         Parent = self.tab.tabPage,
     })
-
     if self.collapsible then
         self.main.Text = ""
         self.main.AutoButtonColor = false
@@ -9095,14 +7696,12 @@ function Section.new(tab, properties)
             self:Toggle()
         end)
     end
-
     if topSpace > 0 then
         self.window:Create("UIPadding", {
             PaddingTop = UDim.new(0, topSpace),
             Parent = self.main,
         })
     end
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         Padding = UDim.new(0, 6),
@@ -9110,25 +7709,20 @@ function Section.new(tab, properties)
         VerticalAlignment = Enum.VerticalAlignment.Top,
         Parent = self.main,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
             Size = UDim2.fromOffset(16, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             -- Animation
             ImageTransparency = 1, -- In = 0.65
-
             Parent = self.main,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         -- Configurables
         Text = locale.t(self.name),
-
         Size = UDim2.fromOffset(0, 16),
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
@@ -9137,16 +7731,12 @@ function Section.new(tab, properties)
         TextXAlignment = Enum.TextXAlignment.Left,
         TextWrapped = true,
         LayoutOrder = 1,
-
         -- Animation
         TextTransparency = 1, -- In = 0.6
-
         Parent = self.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     return self
 end
-
 -- Temporarily give the header and its rows one clipped layout slot. Keeping the
 -- header in the slot accounts for the last list gap, even at zero body height.
 function Section:_beginFold()
@@ -9161,7 +7751,6 @@ function Section:_beginFold()
             height += padding.Offset + frame.AbsoluteSize.Y
         end
     end
-
     local first = assert(table.find(host.elements, self), "Section is no longer in its container")
     for index = first + 1, #host.elements do
         local child = host.elements[index]
@@ -9173,7 +7762,6 @@ function Section:_beginFold()
             include(child.descriptor.main)
         end
     end
-
     local clip = Instance.new("Frame")
     clip.Name = "SectionFold"
     clip.BackgroundTransparency = 1
@@ -9192,7 +7780,6 @@ function Section:_beginFold()
     self._fold = { clip = clip, rows = rows, closed = closed, height = height }
     host._folding = self
 end
-
 function Section:_finishFold()
     local fold = self._fold
     if not fold then
@@ -9212,7 +7799,6 @@ function Section:_finishFold()
     fold.clip:Destroy()
     self.tab:_refreshVisibility()
 end
-
 function Section:_animateFold()
     local host = self.tab
     if not self._fold then
@@ -9240,12 +7826,10 @@ function Section:_animateFold()
     fold.arrow:Play()
     tween:Play()
 end
-
 function Section:SetCollapsed(collapsed)
     if self._destroyed or not self.collapsible or typeof(collapsed) ~= "boolean" or self.collapsed == collapsed then
         return
     end
-
     local active = self.tab._folding
     if active and active ~= self then
         active:_finishFold()
@@ -9267,25 +7851,19 @@ function Section:SetCollapsed(collapsed)
     end
     self.window:_persist(self)
 end
-
 Section.Set = Section.SetCollapsed
-
 function Section:IsCollapsed()
     return self.collapsed
 end
-
 function Section:Collapse()
     self:SetCollapsed(true)
 end
-
 function Section:Expand()
     self:SetCollapsed(false)
 end
-
 function Section:Toggle()
     self:SetCollapsed(not self.collapsed)
 end
-
 function Section:_setShown(shown, animate)
     local w = self.window
     w:_reveal(self.title, { TextTransparency = if shown then 0.6 else 1 }, animate)
@@ -9296,45 +7874,33 @@ function Section:_setShown(shown, animate)
         w:_reveal(self.iconLabel, { ImageTransparency = if shown then 0.65 else 1 }, animate)
     end
 end
-
 moveable(Section)
-
 return Section
-
-
 end
-
 __ensureNode("Rayfield/components/sidebar")
 __factories["Rayfield/components/sidebar"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- The sidebar layout's rail: a scrolling column of tab rows down the left, with the signed-in
 -- player at its base. The rail owns its own width, so it also sizes what that width displaces -
 -- the content card and the fade over it. Values ported from RF2-Sidebar.Window.Sidebar.
-
 local utility = script.Parent.Parent.utility
 local variables = require(utility.variables)
 local image = require(utility.image)
 local locale = require(utility.locale)
 local tabSelector = require(script.Parent.tabSelector)
 local search = require(script.Parent.search)
-
 local sidebar = {}
-
 -- The profile line's resting brightness, matching the topbar's title over subtitle.
 local nameTransparency = 0
 local subtitleTransparency = 0.7
 local avatarPlateTransparency = 0.95
-
 -- Settling the profile in or out from the settings switch. Quint Out, like every other
 -- settle in the window.
 local settleInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- Whether this window has a profile block to show at all: sidebar layout, a real player, and
 -- the user hasn't turned it off.
 local function profileVisible(window)
@@ -9343,42 +7909,34 @@ local function profileVisible(window)
         and window.settings.showProfile
         and variables.localPlayer ~= nil
 end
-
 local function buildProfile(window, layout)
     local player = variables.localPlayer
     if not player then
         return -- no player to show (Studio server view, or a headless run)
     end
-
     window.profile = window:Create("Frame", {
         Name = "Profile",
         AnchorPoint = Vector2.new(0.5, 1),
         Position = UDim2.fromScale(0.5, 1),
         Size = UDim2.new(1, 0, 0, layout.footerHeight),
         BackgroundTransparency = 1,
-
         Parent = window.sidebar,
     })
-
     window.profileContainer = window:Create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, layout.rowInset, 0.5, 0),
         Size = UDim2.new(1, -layout.rowInset, 1, 0),
         BackgroundTransparency = 1,
-
         Parent = window.profile,
     })
-
     window.profileLayout = window:Create("UIListLayout", {
         Padding = UDim.new(0, 10),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = window.profileContainer,
     })
-
     -- headshots resolve to a local getcustomasset file in secure mode, fetched async, so it can
     -- land after this builds - hence the onReady that fills it in once it's there
     window.profileAvatar = window:Create("ImageLabel", {
@@ -9391,39 +7949,30 @@ local function buildProfile(window, layout)
         Size = UDim2.fromOffset(layout.avatarSize, layout.avatarSize),
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0.95
         ImageTransparency = 1, -- In = 0
-
         Parent = window.profileContainer,
     })
-
     window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
-
         Parent = window.profileAvatar,
     })
-
     window.profileLabels = window:Create("Frame", {
         Size = UDim2.fromOffset(50, layout.avatarSize),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
         LayoutOrder = 1,
-
         Parent = window.profileContainer,
     })
-
     window:Create("UIListLayout", {
         Padding = UDim.new(0, 2),
         FillDirection = Enum.FillDirection.Vertical,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = window.profileLabels,
     })
-
     window.profileName = window:Create("TextLabel", {
         Text = player.DisplayName,
         Size = UDim2.fromOffset(50, 16),
@@ -9431,13 +7980,10 @@ local function buildProfile(window, layout)
         BackgroundTransparency = 1,
         TextSize = 16,
         TextXAlignment = Enum.TextXAlignment.Left,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         Parent = window.profileLabels,
     }, { TextColor3 = "TitlingColor", FontFace = "Font" })
-
     -- The dev's line under the name. Nothing set means the name stands on its own rather than
     -- inventing a second line to fill the space.
     window.profileSubtitle = window:Create("TextLabel", {
@@ -9449,14 +7995,11 @@ local function buildProfile(window, layout)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
         Visible = false,
-
         -- Animation
         TextTransparency = 1, -- In = 0.7
-
         Parent = window.profileLabels,
     }, { TextColor3 = "TitlingColor", FontFace = "Font" })
 end
-
 -- Build the rail and hand back the scrolling frame the tab rows live in. The window keeps it
 -- as `tabList`, the same name the top strip uses, so everything downstream is layout-blind.
 function sidebar.build(window, layout)
@@ -9466,12 +8009,9 @@ function sidebar.build(window, layout)
         Position = UDim2.fromScale(0, 1),
         Size = UDim2.new(0, layout.railWidth, 1, -layout.chromeHeight),
         BackgroundTransparency = 1,
-
         Visible = false, -- In = true
-
         Parent = window.main,
     })
-
     window.tabList = window:Create("ScrollingFrame", {
         Name = "Tabs",
         Active = true,
@@ -9484,62 +8024,50 @@ function sidebar.build(window, layout)
         ScrollBarImageTransparency = 1,
         ScrollingDirection = Enum.ScrollingDirection.Y,
         ClipsDescendants = true,
-
         Parent = window.sidebar,
     })
-
     -- the scroller clips, and the selected row's stroke and glow reach past its own box, so
     -- the column is inset the way a tab page insets its elements
     window:Create("UIPadding", {
         PaddingTop = UDim.new(0, layout.railPadding),
         PaddingBottom = UDim.new(0, layout.railPadding),
-
         Parent = window.tabList,
     })
-
     window.tabListLayout = window:Create("UIListLayout", {
         Padding = UDim.new(0, layout.rowSpacing),
         FillDirection = Enum.FillDirection.Vertical,
         VerticalAlignment = Enum.VerticalAlignment.Top,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = window.tabList,
     })
-
     buildProfile(window, layout)
     sidebar.reflowProfile(window)
 end
-
 -- Give the rows back the height the profile isn't using (and vice versa), so a hidden profile
 -- leaves no dead strip at the base of the rail.
 function sidebar.reflowProfile(window)
     local layout = window.layout
     local shown = profileVisible(window)
-
     if window.profile then
         window.profile.Visible = shown
     end
     window.tabList.Size = UDim2.new(1, 0, 1, if shown then -layout.footerHeight else 0)
 end
-
 -- Take the rail's width, and size what it displaces with it. The card and its fade start where
 -- the rail ends, so all three move together or the seam shows.
 function sidebar.applyWidth(window, width)
     local layout = window.layout
-
     window.sidebar.Size = UDim2.new(0, width, 1, -layout.chromeHeight)
     window.elements.Size = UDim2.new(1, -width, 1, -layout.chromeHeight)
     window.bottomFade.Size = UDim2.new(1, -width, layout.fadeSize.Y.Scale, layout.fadeSize.Y.Offset)
     search.railWidth(window, width)
-
     local collapsed = width < (layout.railWidth :: number)
     for _, tab in window.tabs do
         if not tab.neglectSelector then
             tabSelector.setRowCollapsed(tab, collapsed, layout)
         end
     end
-
     if window.profileContainer then
         window.profileContainer.Position = UDim2.new(0, if collapsed then 0 else layout.rowInset, 0.5, 0)
         window.profileContainer.Size = UDim2.new(1, if collapsed then 0 else -layout.rowInset, 1, 0)
@@ -9549,13 +8077,11 @@ function sidebar.applyWidth(window, width)
         window.profileLabels.Visible = not collapsed
     end
 end
-
 -- Fade the profile with the rest of the window's chrome. Nil tweenInfo snaps.
 function sidebar.setProfileShown(window, shown, tweenInfo)
     if not window.profile or not window.profile.Visible then
         return
     end
-
     local targets = {
         [window.profileAvatar] = {
             ImageTransparency = if shown then 0 else 1,
@@ -9564,7 +8090,6 @@ function sidebar.setProfileShown(window, shown, tweenInfo)
         [window.profileName] = { TextTransparency = if shown then nameTransparency else 1 },
         [window.profileSubtitle] = { TextTransparency = if shown then subtitleTransparency else 1 },
     }
-
     for instance, properties in targets do
         if tweenInfo then
             variables.tweenService:Create(instance, tweenInfo, properties):Play()
@@ -9575,7 +8100,6 @@ function sidebar.setProfileShown(window, shown, tweenInfo)
         end
     end
 end
-
 -- Flip the profile on or off from settings. It fades out before it goes, and the rows only take
 -- its height once it's actually gone, so neither end of the switch snaps.
 function sidebar.setProfileEnabled(window, enabled)
@@ -9583,14 +8107,12 @@ function sidebar.setProfileEnabled(window, enabled)
         window.settings.showProfile = enabled
         return
     end
-
     if enabled then
         window.settings.showProfile = true
         sidebar.reflowProfile(window)
         sidebar.setProfileShown(window, true, settleInfo)
         return
     end
-
     -- still on for the length of the fade, so setProfileShown has something to animate
     sidebar.setProfileShown(window, false, settleInfo)
     task.delay(settleInfo.Time, function()
@@ -9601,40 +8123,30 @@ function sidebar.setProfileEnabled(window, enabled)
     end)
     window.settings.showProfile = false
 end
-
 -- Set the line under the player's name. Empty (or nil) drops the line entirely.
 function sidebar.setSubtitle(window, text)
     if not window.profileSubtitle then
         return
     end
-
     local resolved = if type(text) == "string" and text ~= "" then locale.resolve(text) else nil
     window.profileSubtitle.Text = resolved or ""
     window.profileSubtitle.Visible = resolved ~= nil
 end
-
 return sidebar
-
-
 end
-
 __ensureNode("Rayfield/components/slider")
 __factories["Rayfield/components/slider"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Slider = {}
 Slider.__index = Slider
 Slider.__type = "Slider"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local valueEvents = require(utility.valueEvents)
-
 -- Variables
 local variables = require(utility.variables)
 local pointerDrag = require(utility.pointerDrag)
@@ -9644,7 +8156,6 @@ local moveable = require(utility.moveable)
 local lockable = require(utility.lockable)
 local locale = require(utility.locale)
 local hapticEngine = require(utility.HapticEngine)
-
 -- Decimal places implied by an increment (0.1 -> 1, 0.25 -> 2, 1 -> 0). Used so
 -- the readout formats mid-roll floats to the same precision as landed values.
 -- Checks against the nearest whole number at each scale so float error can't
@@ -9660,30 +8171,25 @@ local function decimalsOf(step)
     end
     return decimals
 end
-
 -- snap onto the increment grid anchored at range[1], so both endpoints stay reachable
 -- (a zero-anchored grid cant express range = {0.5, 2.5} with increment 1)
 local function snapTo(range, increment, value)
     local snapped = range[1] + math.round((value - range[1]) / increment) * increment
     return math.clamp(snapped, range[1], range[2])
 end
-
 local tweenInfo = TweenInfo.new(0.45, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 local heldInfo = TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 local followInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- Below this element width we reflow to the stacked layout (title/value on top, full-width
 -- track under it) so the slider stays usable in a narrow column or small window instead of
 -- overlapping. Sits well below a full-width slider (~435) - including the slightly narrower
 -- width it has before the window's intro grow finishes - and well above a grid column (~180),
 -- so those two cases land cleanly on either side and open/close transients never straddle it.
 local narrowWidth = 300
-
 -- The pill's two sizes: at rest, and while it's held. Where the pill sits depends on how wide it
 -- currently is, so the sizes live next to the geometry that reads them.
 local handleRest = Vector2.new(35, 20)
 local handleHeld = Vector2.new(41, 22)
-
 -- Where the fill ends, and where the pill sits on the end of it.
 --
 -- The fill used to run to a plain fraction of the track with the pill hanging off its edge by a
@@ -9707,23 +8213,19 @@ local handleHeld = Vector2.new(41, 22)
 local function fillSize(ratio: number): UDim2
     return UDim2.new(ratio, 0, 1, 0)
 end
-
 -- The pill sits centred on the fill's leading edge, and it lives inside the fill, so it tracks
 -- the value without a position of its own: the fill resizes and carries it. Centred means half
 -- of it is past the fill, which at either end of the range is half a pill past the track.
 local function handleOffset(): UDim2
     return UDim2.new(1, 0, 0.5, 0)
 end
-
 -- The pointer maps over the whole track, because the pill's centre does too. Clamping covers
 -- the ends, where half the pill sits past the track.
 local function ratioFromPointer(x: number, left: number, travel: number): number
     return math.clamp((x - left) / travel, 0, 1)
 end
-
 function Slider.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -9731,26 +8233,20 @@ function Slider.new(tab, properties)
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
         forgetState = properties.forgetState or properties.ForgetState or tab.forgetState,
-
         range = properties.range or properties.Range or { 0, 100 },
         increment = properties.increment or properties.Increment or 1,
         suffix = properties.suffix or properties.Suffix or "",
-
         callback = properties.callback or properties.Callback or function() end,
-
         dragging = false,
         minimal = properties.minimal or properties.Minimal or false, -- track only, no name/value
-
         -- Where the pill is headed, which is where it already sits outside a drag
         _handleWidth = handleRest.X,
     }, Slider)
-
     -- catch a malformed range up front, before the clamp/snap math throws something cryptic
     assert(
         typeof(self.range) == "table" and typeof(self.range[1]) == "number" and typeof(self.range[2]) == "number",
         "A slider range needs two numbers, like { 0, 100 }."
     )
-
     -- keep range ascending and increment positive so the clamp/snap math stays sane
     if self.range[1] > self.range[2] then
         self.range = { self.range[2], self.range[1] }
@@ -9758,44 +8254,34 @@ function Slider.new(tab, properties)
     if self.increment <= 0 then
         self.increment = 1
     end
-
     self.value = if (properties.value or properties.Value) ~= nil
         then (properties.value or properties.Value)
         elseif (properties.currentValue or properties.CurrentValue) ~= nil then (
             properties.currentValue or properties.CurrentValue
         )
         else self.range[1]
-
     -- snap + clamp the starting value the same way Set does, so the stored value
     -- and the bar never disagree (and a bad initial value can't be saved)
     self.value = snapTo(self.range, self.increment, self.value)
-
     self._decimals = decimalsOf(self.increment)
-
     self.flag = properties.flag
         or properties.Flag
         or (not self.forgetState and functions.deriveFlagFromName(self.name) or nil)
     self.window:_registerControl(self)
-
     self.main = self.window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, 65),
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         BackgroundTransparency = 1,
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
     self._lastValue = self.value
-
     -- minimal is just the track (built below); skip the whole title/value block
     if not self.minimal then
         self:_buildLabel()
     end
-
     -- Right: the track
     self.track = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
@@ -9803,16 +8289,12 @@ function Slider.new(tab, properties)
         Size = UDim2.fromOffset(222, 14),
         BorderSizePixel = 0,
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     }, { BackgroundColor3 = "SliderBackground" })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 13),
-
         Parent = self.track,
     })
-
     self.progress = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.fromScale(0, 0.5),
@@ -9821,16 +8303,12 @@ function Slider.new(tab, properties)
         BorderSizePixel = 0,
         ZIndex = 2,
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.track,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(0, 13),
-
         Parent = self.progress,
     })
-
     self.window:Create("UIGradient", {
         Offset = Vector2.new(0, 0.5),
         Rotation = 2,
@@ -9838,13 +8316,10 @@ function Slider.new(tab, properties)
             NumberSequenceKeypoint.new(0, 0.85),
             NumberSequenceKeypoint.new(1, 0),
         }),
-
         Parent = self.progress,
     }, { Color = { "SliderProgress", functions.toColorSequence } })
-
     -- Green glow behind the filled progress (revealed on show)
     self.progressGlow = self.window:CreateGlow(self.progress, "AccentColor", 20, 1)
-
     -- Handle blob: solid white at rest, ghosts + grows a stroke while held
     self.handle = self.window:Create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -9853,35 +8328,26 @@ function Slider.new(tab, properties)
         BorderSizePixel = 0,
         ZIndex = 50,
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.progress,
     }, { BackgroundColor3 = "SliderHandle" })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
-
         Parent = self.handle,
     })
-
     -- White glow behind the drag handle (revealed on show)
     self.handleGlow = self.window:CreateGlow(self.handle, Color3.fromRGB(255, 255, 255), 10, 1)
-
     self.handleStroke = self.window:Create("UIStroke", {
         Transparency = 1, -- 0.6 while held
-
         Parent = self.handle,
     }, { Color = "SliderStroke" })
-
     self.interact = self.window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
         Text = "",
         TextTransparency = 1,
         ZIndex = 10,
-
         Parent = self.track,
     })
-
     -- Subtle hover on the slider track itself, not the whole element row
     self.window:ConnectFor(self, self.main.MouseEnter, function()
         if not self.window:_interactive() then
@@ -9891,13 +8357,11 @@ function Slider.new(tab, properties)
             :Create(self.track, tweenInfo, { BackgroundColor3 = self.window.theme.SliderBackgroundHover })
             :Play()
     end)
-
     self.window:ConnectFor(self, self.main.MouseLeave, function()
         variables.tweenService
             :Create(self.track, tweenInfo, { BackgroundColor3 = self.window.theme.SliderBackground })
             :Play()
     end)
-
     self.window:ConnectFor(self, self.interact.InputBegan, function(input)
         if self.dragging then
             return
@@ -9912,11 +8376,9 @@ function Slider.new(tab, properties)
             pointerDrag(self, input, Slider._updateFromPointer)
         end
     end)
-
     if self.description and not self.minimal then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     -- pick wide vs stacked from the real width, and keep it in sync if that width changes
     -- (column resolves its size a frame after we build, and windows can be small)
     self.window:ConnectFor(self, self.main:GetPropertyChangedSignal("AbsoluteSize"), function()
@@ -9931,7 +8393,6 @@ function Slider.new(tab, properties)
         self:_applyLayout()
     end)
     self:_applyLayout()
-
     if self.minimal then
         -- bare: no title/value, keep the compact 41px height so it lines up with
         -- buttons/toggles/stats, and let the track fill the bar
@@ -9940,12 +8401,9 @@ function Slider.new(tab, properties)
         self.track.Position = UDim2.new(0.5, 0, 0.5, 0)
         self.track.Size = UDim2.new(1, -30, 0, 14)
     end
-
     self:_renderProgress()
-
     return self
 end
-
 -- The title + value block: the left column in the wide layout, the top row in the narrow
 -- one. A minimal slider skips this entirely and shows only the track.
 function Slider:_buildLabel()
@@ -9957,43 +8415,34 @@ function Slider:_buildLabel()
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         Parent = self.main,
     })
-
     self.containerLayout = self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 2),
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.container,
     })
-
     self.titleContainer = self.window:Create("Frame", {
         Size = UDim2.new(1, 0, 0, 16),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         Parent = self.container,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.titleContainer,
     })
-
     -- narrow layout puts title + value on one row; this fills the title so the value
     -- gets pushed to the right. wide layout sets it back to None (title over value).
     self.titleFlex = self.window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.None,
         Parent = self.titleContainer,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
@@ -10001,14 +8450,11 @@ function Slider:_buildLabel()
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             ZIndex = 5,
-
             -- Animation
             ImageTransparency = 1, -- In = 0
-
             Parent = self.titleContainer,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.new(1, 0, 0, 16),
@@ -10020,19 +8466,15 @@ function Slider:_buildLabel()
         RichText = true,
         LayoutOrder = 1,
         ZIndex = 5,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         Parent = self.titleContainer,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- shrink to share the title row with the icon when space is tight
     self.window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Shrink,
         Parent = self.title,
     })
-
     -- Odometer readout: host frame in place of the old label; the odometer lays
     -- its per-digit reels out inside it, left-aligned under the title.
     self.valueHost = self.window:Create("Frame", {
@@ -10041,10 +8483,8 @@ function Slider:_buildLabel()
         BorderSizePixel = 0,
         ZIndex = 6,
         LayoutOrder = 1, -- sits under the title (wide) / right of it (narrow)
-
         Parent = self.container,
     })
-
     self.valueOdo = odometer.new(self.window, self.valueHost, {
         textSize = 15,
         alignment = Enum.HorizontalAlignment.Left,
@@ -10053,7 +8493,6 @@ function Slider:_buildLabel()
     })
     self.valueOdo:snap(self:_format(self.value))
 end
-
 -- Set the element height, keeping the width alone when a horizontal group owns it
 -- (_widthManaged): there the stack freezes us to _minWidth and wraps, so we must not
 -- stomp the X it set. Standalone we take the usual full width.
@@ -10064,7 +8503,6 @@ function Slider:_setMainHeight(height)
         self.main.Size = UDim2.new(1, -20, 0, height)
     end
 end
-
 -- wide: title over value on the left, fixed track on the right.
 -- narrow: title + value share the top row (value pushed right), full-width track below.
 -- Chosen from the slider's real width, so a slider in a narrow column (a grid) stacks while a
@@ -10081,10 +8519,8 @@ function Slider:_applyLayout()
         return
     end
     self._layoutMode = mode
-
     if mode == "narrow" then
         self:_setMainHeight(70)
-
         self.container.AnchorPoint = Vector2.new(0, 0)
         self.container.Position = UDim2.new(0, 20, 0, 14)
         self.container.Size = UDim2.new(1, -40, 0, 16)
@@ -10092,13 +8528,11 @@ function Slider:_applyLayout()
         self.titleFlex.FlexMode = Enum.UIFlexMode.Fill -- title grows, value hugs the right
         self.valueHost.AutomaticSize = Enum.AutomaticSize.X
         self.valueHost.Size = UDim2.new(0, 0, 0, 16)
-
         self.track.AnchorPoint = Vector2.new(0.5, 1)
         self.track.Position = UDim2.new(0.5, 0, 1, -14)
         self.track.Size = UDim2.new(1, -30, 0, 14)
     else
         self:_setMainHeight(65)
-
         self.container.AnchorPoint = Vector2.new(0, 0.5)
         self.container.Position = UDim2.new(0, 20, 0.5, 0)
         self.container.Size = UDim2.new(0, 170, 0, 33)
@@ -10106,13 +8540,11 @@ function Slider:_applyLayout()
         self.titleFlex.FlexMode = Enum.UIFlexMode.None
         self.valueHost.AutomaticSize = Enum.AutomaticSize.None
         self.valueHost.Size = UDim2.new(1, 0, 0, 16)
-
         self.track.AnchorPoint = Vector2.new(1, 0.5)
         self.track.Position = UDim2.new(1, -15, 0.5, 0)
         self.track.Size = UDim2.new(0, 222, 0, 14)
     end
 end
-
 function Slider:_format(value)
     local text = string.format("%." .. self._decimals .. "f", value)
     if self.suffix ~= "" then
@@ -10120,7 +8552,6 @@ function Slider:_format(value)
     end
     return text
 end
-
 -- The one place the track's width and the pill's are read together: how far the pill insets the
 -- fill and the pointer, and the room its centre has left to travel. The fill, the pill and the
 -- pointer mapping all take these, so they can't come to different answers about the same two
@@ -10132,11 +8563,9 @@ end
 function Slider:_pillTravel()
     return math.max(self.track.AbsoluteSize.X, 0)
 end
-
 function Slider:_renderProgress(info)
     local span = self.range[2] - self.range[1]
     local ratio = if span ~= 0 then math.clamp((self.value - self.range[1]) / span, 0, 1) else 0
-
     local size = fillSize(ratio)
     if info then
         variables.tweenService:Create(self.progress, info, { Size = size }):Play()
@@ -10144,17 +8573,14 @@ function Slider:_renderProgress(info)
         self.progress.Size = size
     end
 end
-
 function Slider:_updateFromPointer(touchPosition)
     local travel = self:_pillTravel()
     if travel <= 0 then
         return
     end
-
     local position = touchPosition or variables.userInputService:GetMouseLocation()
     local ratio = ratioFromPointer(position.X, self.track.AbsolutePosition.X, travel)
     local value = snapTo(self.range, self.increment, self.range[1] + ratio * (self.range[2] - self.range[1]))
-
     if value ~= self.value then
         self.value = value
         if self.valueOdo then
@@ -10166,7 +8592,6 @@ function Slider:_updateFromPointer(touchPosition)
         self:_fireCallback(value)
     end
 end
-
 -- shared release path: InputEnded and window focus loss both land here
 function Slider:_endDrag()
     if not self.dragging then
@@ -10174,17 +8599,14 @@ function Slider:_endDrag()
     end
     self.dragging = false
     self:_setHeld(false)
-
     if self._dragConnection then
         self._dragConnection:Disconnect()
         self._dragConnection = nil
     end
-
     local span = self.range[2] - self.range[1]
     self.window:_siaUsed(self, "set", if span > 0 then (self.value - self.range[1]) / span else 0)
     self.window:_persist(self)
 end
-
 -- Two tweens run over the pill during a drag: this one growing it, and the one _renderProgress
 -- starts to follow the value. Roblox cancels an earlier tween when a later one takes the same
 -- property, so if both wrote Position the first drag update would kill the grow halfway and leave
@@ -10198,10 +8620,8 @@ function Slider:_setHeld(held)
     if not held then
         self:_fireCallback(self.value)
     end
-
     local target = if held then handleHeld else handleRest
     self._handleWidth = target.X
-
     variables.tweenService
         :Create(self.handle, heldInfo, {
             Size = UDim2.fromOffset(target.X, target.Y),
@@ -10211,14 +8631,12 @@ function Slider:_setHeld(held)
     variables.tweenService:Create(self.handleStroke, heldInfo, { Transparency = if held then 0.6 else 1 }):Play()
     self:_renderProgress(heldInfo)
 end
-
 -- pcall + debounced error-flash via Window:_runGuarded (fires every drag frame). The second
 -- argument says whether the handle is still down, so a callback can show a preview while the
 -- value is moving and commit once it settles.
 function Slider:_fireCallback(value)
     self.window:_runGuarded(self, self.callback, value, self.dragging == true)
 end
-
 function Slider:Set(value, skipCallback)
     value = snapTo(self.range, self.increment, value)
     self.value = value
@@ -10227,17 +8645,14 @@ function Slider:Set(value, skipCallback)
     end
     self._lastValue = value
     self:_renderProgress(tweenInfo)
-
     valueEvents.changed(self, skipCallback)
     if not skipCallback then
         self:_fireCallback(value)
         self.window:_persist(self)
     end
 end
-
 -- glows delayed so they don't float in before the bar during the window-open fade
 local sliderGlowReveal = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out, 0, false, 0.35)
-
 function Slider:_setShown(shown, animate)
     local w = self.window
     if shown then
@@ -10263,7 +8678,6 @@ function Slider:_setShown(shown, animate)
         w:_reveal(self.handleGlow, { Transparency = 1 }, animate, sliderGlowReveal)
     end
 end
-
 -- Re-apply the accent glow strength on a runtime ChangeTheme (fill/handle/track ride
 -- themeProperties). Called on the visible tab only.
 function Slider:_refreshTheme()
@@ -10275,7 +8689,6 @@ function Slider:_refreshTheme()
         )
         :Play()
 end
-
 -- Room the slider needs in a row: its narrow layout puts title + value on the top row,
 -- so that has to fit, and we floor it so the track underneath stays draggable.
 function Slider:_minWidth()
@@ -10292,31 +8705,22 @@ function Slider:_minWidth()
     w += functions.textWidth(self.window.theme.Font, 15, self:_format(self.value))
     return math.max(w, 160)
 end
-
 moveable(Slider)
 lockable(Slider)
-
 return Slider
-
-
 end
-
 __ensureNode("Rayfield/components/stat")
 __factories["Rayfield/components/stat"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Statistic = {}
 Statistic.__index = Statistic
 Statistic.__type = "Statistic"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
@@ -10325,24 +8729,18 @@ local moveable = require(utility.moveable)
 local constants = require(utility.constants)
 local locale = require(utility.locale)
 local log = require(utility.log)
-
 -- Accent gradients per direction (fill drives the card + glow, stroke is the brighter edge)
 local accents = constants.statAccents
-
 local accentTransparency = NumberSequence.new({
     NumberSequenceKeypoint.new(0, 0.85),
     NumberSequenceKeypoint.new(1, 0),
 })
-
 local compactHeight = 41
-
 local accentTweenInfo = TweenInfo.new(0.6, Enum.EasingStyle.Exponential)
-
 -- UIShadow glows take one colour, so the halo uses the brightest stop of the direction's fill.
 local function glowColor(accent)
     return accent.fill.Keypoints[1].Value
 end
-
 local function formatPct(pct)
     if pct > 0 then
         return string.format("+%.1f%%", pct)
@@ -10352,7 +8750,6 @@ local function formatPct(pct)
         return "0%"
     end
 end
-
 local function formatValue(value)
     if typeof(value) ~= "number" then
         return tostring(value)
@@ -10368,7 +8765,6 @@ local function formatValue(value)
     -- no "-0": a negative that rounds to zero shows plain 0
     return if value < 0 and rounded ~= 0 then "-" .. result else result
 end
-
 local function formatChange(delta)
     -- sign follows the rounded value, so a delta that rounds to zero shows plain 0
     local rounded = math.round(delta)
@@ -10380,50 +8776,40 @@ local function formatChange(delta)
         return "0"
     end
 end
-
 function Statistic.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
         name = properties.name or properties.Name or "Statistic",
         icon = properties.icon or properties.Icon,
         description = properties.description or properties.Description,
-
         value = if (properties.value or properties.Value) ~= nil then (properties.value or properties.Value) else 0,
         -- did we start with a real value, or is the displayed number just a placeholder?
         -- the first Set on a placeholder establishes the baseline instead of showing a change
         _hasValue = (properties.value or properties.Value) ~= nil,
-
         numberEasing = if (properties.numberEasing ~= nil)
             then properties.numberEasing
             elseif properties.NumberEasing ~= nil then properties.NumberEasing
             else true,
-
         changeMode = properties.changeMode or properties.ChangeMode or "percentage", -- "percentage" | "absolute"
         changeBaseline = properties.changeBaseline or properties.ChangeBaseline or "previous",
-
         prefix = properties.prefix or properties.Prefix or "",
         suffix = properties.suffix or properties.Suffix or "",
-
         -- 41px single-readout card. config opt-in, forced on in a row. only room for
         -- one number, so `display` picks value or % change.
         compact = properties.compact or properties.Compact or tab.compact or false,
         display = (properties.display or properties.Display or "value"), -- "value" | "change"
-
         _initialValue = if (properties.value or properties.Value) ~= nil
             then (properties.value or properties.Value)
             else nil,
         _lastChange = 0,
     }, Statistic)
-
     if self.compact then
         self:_buildCompact()
     else
         self:_buildFull()
     end
-
     if self.description then
         if self.compact then
             log.warn(`Rayfield: a compact stat has no room for a description, ignoring it on '{self.name}'.`)
@@ -10431,45 +8817,34 @@ function Statistic.new(tab, properties)
             self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
         end
     end
-
     return self
 end
-
 -- full 90px card: title, value bottom-left, % change bottom-right
 function Statistic:_buildFull()
     local window = self.window
-
     self.main = window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, 90),
         BorderSizePixel = 0,
         Name = self.name,
         ZIndex = 5,
-
         BackgroundTransparency = 1,
-
         Parent = self.tab.tabPage,
     }, { BackgroundColor3 = "StatBackground", BackgroundTransparency = "ElementTransparency" })
-
     window:Create("UICorner", {
         Parent = self.main,
     }, { CornerRadius = "ElementCornerRadius" })
-
     self.stroke = window:Create("UIStroke", {
         Transparency = 1, -- Animation In = 0
         Color = Color3.fromRGB(255, 255, 255),
-
         Parent = self.main,
     }, { Transparency = "ElementStrokeTransparency" })
-
     self.strokeGradient = window:Create("UIGradient", {
         Rotation = 2,
         Offset = Vector2.new(0, 0.5),
         Color = accents.neutral.stroke,
         Transparency = accentTransparency,
-
         Parent = self.stroke,
     })
-
     self.titleContainer = window:Create("Frame", {
         Size = UDim2.new(1, -40, 0, 32),
         Position = UDim2.fromOffset(20, 15),
@@ -10477,10 +8852,8 @@ function Statistic:_buildFull()
         LayoutOrder = -1,
         BackgroundTransparency = 1,
         ZIndex = 5,
-
         Parent = self.main,
     })
-
     self.gradientContainer = window:Create("Frame", {
         Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromOffset(0, 0),
@@ -10488,17 +8861,13 @@ function Statistic:_buildFull()
         BackgroundTransparency = 1, -- In 0
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         ZIndex = 5,
-
         Parent = self.main,
     })
-
     -- Soft accent halo behind the card. UIShadow (no image) is our glow standard; its colour
     -- follows the stat direction and it reveals from hidden to 0.7 like the rest of the card.
     self.glow = window:CreateGlow(self.main, glowColor(accents.neutral), 13, 1)
-
     self.title = window:Create("TextLabel", {
         Text = locale.t(self.name),
-
         Size = UDim2.fromOffset(300, 19),
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
@@ -10507,25 +8876,19 @@ function Statistic:_buildFull()
         TextWrapped = true,
         LayoutOrder = 1,
         ZIndex = 10,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.titleContainer,
     }, { TextColor3 = "ContentColor", FontFace = "TitleFont" })
-
     self.mainGradient = window:Create("UIGradient", {
         Rotation = 2,
         Offset = Vector2.new(0, 0.5),
         Color = accents.neutral.fill,
         Transparency = accentTransparency,
-
         Parent = self.gradientContainer,
     })
-
     window:Create("UICorner", {
         Parent = self.gradientContainer,
     }, { CornerRadius = "ElementCornerRadius" })
-
     if self.icon then
         self.iconLabel = window:Create("ImageLabel", {
             Image = self.icon,
@@ -10533,23 +8896,18 @@ function Statistic:_buildFull()
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             ZIndex = 10,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.titleContainer,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.containerLayout = window:Create("UIListLayout", {
         Padding = UDim.new(0, 8),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.titleContainer,
     })
-
     -- Value (bottom-left) + change (bottom-right) odometer readouts.
     self.valueHost = window:Create("Frame", {
         AnchorPoint = Vector2.new(0, 1),
@@ -10558,10 +8916,8 @@ function Statistic:_buildFull()
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 10,
-
         Parent = self.main,
     })
-
     self.changeHost = window:Create("Frame", {
         AnchorPoint = Vector2.new(1, 1),
         Position = UDim2.new(1, -20, 1, -15),
@@ -10569,35 +8925,28 @@ function Statistic:_buildFull()
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 10,
-
         Parent = self.main,
     })
-
     self.valueOdo = odometer.new(window, self.valueHost, {
         textSize = 20,
         alignment = Enum.HorizontalAlignment.Left,
         transparency = 1, -- revealed to 0 on show
     })
     self.valueOdo:snap(self:_formatValue(self.value))
-
     self.changeOdo = odometer.new(window, self.changeHost, {
         textSize = 15,
         alignment = Enum.HorizontalAlignment.Right,
         transparency = 1,
     })
     self.changeOdo:snap(self:_formatChange(0))
-
     self._accentGradients = { self.strokeGradient, self.mainGradient }
 end
-
 -- compact 41px card: icon+title left, one readout right. accent gradient sits on
 -- the card (the flexed child), not a separate overlay
 function Statistic:_buildCompact()
     local window = self.window
-
     -- in a row it's content-sized and flexes; standalone it's full-width, no flex item
     local inRow = self.tab.compact or false
-
     self.main = window:Create("Frame", {
         Name = self.name,
         Size = if inRow then UDim2.fromOffset(0, compactHeight) else UDim2.new(1, -20, 0, compactHeight),
@@ -10605,47 +8954,36 @@ function Statistic:_buildCompact()
         ClipsDescendants = true,
         BorderSizePixel = 0,
         ZIndex = 5,
-
         BackgroundTransparency = 1, -- In = ElementTransparency
-
         Parent = self.tab.tabPage,
     }, { BackgroundColor3 = "StatBackground", BackgroundTransparency = "ElementTransparency" })
-
     window:Create("UICorner", {
         Parent = self.main,
     }, { CornerRadius = "ElementCornerRadius" })
-
     self.stroke = window:Create("UIStroke", {
         Transparency = 1, -- In = ElementStrokeTransparency
         Color = Color3.fromRGB(255, 255, 255),
-
         Parent = self.main,
     }, { Transparency = "ElementStrokeTransparency" })
-
     self.strokeGradient = window:Create("UIGradient", {
         Rotation = 2,
         Offset = Vector2.new(0, 0.5),
         Color = accents.neutral.stroke,
         Transparency = accentTransparency,
-
         Parent = self.stroke,
     })
-
     if inRow then
         window:Create("UIFlexItem", {
             FlexMode = Enum.UIFlexMode.Fill,
             Parent = self.main,
         })
     end
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalFlex = Enum.UIFlexAlignment.Fill,
-
         Parent = self.main,
     })
-
     -- accent surface + content: white base + accent gradient, title left, readout right
     self.card = window:Create("Frame", {
         AutomaticSize = Enum.AutomaticSize.X,
@@ -10653,41 +8991,31 @@ function Statistic:_buildCompact()
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
         ZIndex = 5,
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     })
-
     window:Create("UICorner", {
         Parent = self.card,
     }, { CornerRadius = "ElementCornerRadius" })
-
     self.mainGradient = window:Create("UIGradient", {
         Rotation = 2,
         Offset = Vector2.new(0, 0.5),
         Color = accents.neutral.fill,
         Transparency = accentTransparency,
-
         Parent = self.card,
     })
-
     window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, 15),
         PaddingRight = UDim.new(0, 15),
-
         Parent = self.card,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween,
         Padding = UDim.new(0, 10),
-
         Parent = self.card,
     })
-
     -- icon + title (left)
     self.titleContainer = window:Create("Frame", {
         AutomaticSize = Enum.AutomaticSize.X,
@@ -10696,26 +9024,21 @@ function Statistic:_buildCompact()
         BorderSizePixel = 0,
         LayoutOrder = 0,
         ZIndex = 6,
-
         Parent = self.card,
     })
-
     -- title gives up room to the readout when tight
     window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Shrink,
         Parent = self.titleContainer,
     })
-
     window:Create("UIListLayout", {
         Padding = UDim.new(0, 6),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.titleContainer,
     })
-
     if self.icon then
         self.iconLabel = window:Create("ImageLabel", {
             Image = self.icon,
@@ -10724,13 +9047,10 @@ function Statistic:_buildCompact()
             BackgroundTransparency = 1,
             LayoutOrder = 0,
             ZIndex = 6,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.titleContainer,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(0, 16),
@@ -10742,18 +9062,14 @@ function Statistic:_buildCompact()
         TextTruncate = Enum.TextTruncate.AtEnd,
         LayoutOrder = 1,
         ZIndex = 6,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.titleContainer,
     }, { TextColor3 = "ContentColor", FontFace = "Font" }) -- Medium, like the other row elements
-
     -- grows to its text, shrinks + ellipsizes when tight
     window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Shrink,
         Parent = self.title,
     })
-
     -- single readout (right)
     self.readoutHost = window:Create("Frame", {
         AutomaticSize = Enum.AutomaticSize.X,
@@ -10762,20 +9078,16 @@ function Statistic:_buildCompact()
         BorderSizePixel = 0,
         LayoutOrder = 1,
         ZIndex = 6,
-
         Parent = self.card,
     })
-
     self.readoutOdo = odometer.new(window, self.readoutHost, {
         textSize = 17,
         alignment = Enum.HorizontalAlignment.Right,
         transparency = 1,
     })
     self.readoutOdo:snap(self.display == "change" and self:_formatChange(0) or self:_formatValue(self.value))
-
     self._accentGradients = { self.strokeGradient, self.mainGradient }
 end
-
 function Statistic:_setAccent(key, direction)
     local accent = accents[key]
     self.strokeGradient.Color = accent.stroke
@@ -10783,7 +9095,6 @@ function Statistic:_setAccent(key, direction)
     if self.glow then
         self.glow.Color = glowColor(accent)
     end
-
     -- Subtle rotation + offset shift to give the gradient a bit of life
     local rotation = if direction == 1 then 14 elseif direction == -1 then -10 else 2
     local offset = if direction == 1
@@ -10794,11 +9105,9 @@ function Statistic:_setAccent(key, direction)
         variables.tweenService:Create(gradient, accentTweenInfo, { Rotation = rotation, Offset = offset }):Play()
     end
 end
-
 function Statistic:_formatValue(value)
     return self.prefix .. formatValue(value) .. self.suffix
 end
-
 function Statistic:_formatChange(delta)
     if self.changeMode == "absolute" then
         return formatChange(delta)
@@ -10806,7 +9115,6 @@ function Statistic:_formatChange(delta)
         return formatPct(delta)
     end
 end
-
 -- Put a value on a readout: rolls when number easing is on and there's a previous number to
 -- roll from, snaps otherwise. Both card shapes and ResetBaseline go through here.
 function Statistic:_showValue(odo, value, previousValue, hasNoHistory)
@@ -10816,11 +9124,9 @@ function Statistic:_showValue(odo, value, previousValue, hasNoHistory)
         odo:snap(self:_formatValue(value))
     end
 end
-
 -- full: roll value + change independently
 function Statistic:_updateFullReadouts(value, previousValue, targetChange, noChange, infinityText, hasNoHistory)
     self:_showValue(self.valueOdo, value, previousValue, hasNoHistory)
-
     if infinityText then
         self.changeOdo:snap(infinityText)
         self._lastChange = 0
@@ -10832,7 +9138,6 @@ function Statistic:_updateFullReadouts(value, previousValue, targetChange, noCha
         self._lastChange = targetChange or 0
     end
 end
-
 -- compact: roll the one readout
 function Statistic:_updateCompactReadout(value, previousValue, targetChange, noChange, infinityText, hasNoHistory)
     if self.display == "change" then
@@ -10850,22 +9155,17 @@ function Statistic:_updateCompactReadout(value, previousValue, targetChange, noC
         self:_showValue(self.readoutOdo, value, previousValue, hasNoHistory)
     end
 end
-
 function Statistic:Set(value)
     assert(typeof(value) == "number", "Statistic:Set() - value must be a number, got " .. typeof(value))
-
     local previousValue = self.value
     local hasNoHistory = not self._hasValue
     self.value = value
     self._hasValue = true
-
     if hasNoHistory then
         self._initialValue = value
     end
-
     local refValue = if self.changeBaseline == "initial" then self._initialValue else previousValue
     local noChange = hasNoHistory or refValue == value
-
     -- Determine target change, accent, and direction
     local targetChange, infinityText, accentKey, direction
     if noChange then
@@ -10887,16 +9187,13 @@ function Statistic:Set(value)
         direction = if targetChange > 0 then 1 elseif targetChange < 0 then -1 else 0
         accentKey = if direction == 1 then "positive" elseif direction == -1 then "negative" else "neutral"
     end
-
     self:_setAccent(accentKey, direction)
-
     if self.compact then
         self:_updateCompactReadout(value, previousValue, targetChange, noChange, infinityText, hasNoHistory)
     else
         self:_updateFullReadouts(value, previousValue, targetChange, noChange, infinityText, hasNoHistory)
     end
 end
-
 function Statistic:ResetBaseline(newBaseline)
     local previousValue = self.value
     local hasNoHistory = not self._hasValue
@@ -10905,7 +9202,6 @@ function Statistic:ResetBaseline(newBaseline)
     self.value = baseline
     self._hasValue = true
     self._lastChange = 0
-
     -- change readout drops back to 0; the value readout follows the new baseline
     if self.compact then
         if self.display == "change" then
@@ -10917,13 +9213,10 @@ function Statistic:ResetBaseline(newBaseline)
         self.changeOdo:snap(self:_formatChange(0))
         self:_showValue(self.valueOdo, baseline, previousValue, hasNoHistory)
     end
-
     self:_setAccent("neutral", 0)
 end
-
 function Statistic:_setShown(shown, animate)
     local w = self.window
-
     if self.compact then
         w:_reveal(
             self.main,
@@ -10943,7 +9236,6 @@ function Statistic:_setShown(shown, animate)
         self.readoutOdo:reveal(if shown then 0 else 1, animate)
         return
     end
-
     if shown then
         w:_revealCommon(self, animate)
         w:_reveal(self.gradientContainer, { BackgroundTransparency = 0 }, animate)
@@ -10958,7 +9250,6 @@ function Statistic:_setShown(shown, animate)
         self.changeOdo:reveal(1, animate)
     end
 end
-
 -- Room the compact card needs: padding + icon (and gap) if shown + title text + the gap
 -- to the readout + the readout number itself. Lets a horizontal group wrap sensibly.
 function Statistic:_minWidth()
@@ -10972,46 +9263,33 @@ function Statistic:_minWidth()
     w += functions.textWidth(self.window.theme.Font, 17, readout)
     return w
 end
-
 moveable(Statistic)
-
 return Statistic
-
-
 end
-
 __ensureNode("Rayfield/components/tab")
 __factories["Rayfield/components/tab"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Tab = {}
 Tab.__index = Tab
 Tab.__type = "Tab"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local assignOrder = require(utility.ordering)
 local hapticEngine = require(utility.HapticEngine)
 local search = require(script.Parent.search)
 local tabSelector = require(script.Parent.tabSelector)
-
 local lifecycle = require(script.Parent.element)
 Tab._refreshVisibility = lifecycle.refreshVisibility
-
 local selectTweenInfo = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local hoverTweenInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 function Tab.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local locked = properties.locked or properties.Locked
     local self = setmetatable({
         locked = not not locked,
@@ -11026,19 +9304,15 @@ function Tab.new(window, properties)
         customOrder = properties.customOrder or properties.CustomOrder or 0,
         -- when true, controls on this tab default to not persisting to config (the settings tab)
         forgetState = properties.forgetState or properties.ForgetState or false,
-
         elements = {},
         connections = {}, -- tracked so Remove can drop them without waiting for Unload
     }, Tab)
-
     -- a tab needs at least one of a name or an icon to show in the selector
     assert(self.name or self.icon, "A tab needs a name or an icon.")
-
     -- Allow for tabs to be hidden from the tab selector, for Rayfield Settings.
     if not self.neglectSelector then
         tabSelector.build(self, self.window.layout)
     end
-
     -- Tab Page
     self.tabPage = self.window:Create("ScrollingFrame", {
         Name = self.name,
@@ -11051,30 +9325,23 @@ function Tab.new(window, properties)
         CanvasSize = UDim2.new(0, 0, 0, 0),
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.Y,
-
         LayoutOrder = self.customOrder or 0,
         Visible = not self.locked and self.window.elementsLayout ~= nil,
-
         Parent = self.window.elements,
     })
-
     self.tabPageLayout = self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 7),
         FillDirection = Enum.FillDirection.Vertical,
         VerticalAlignment = Enum.VerticalAlignment.Top,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.tabPage,
     })
-
     self.window:Create("UIPadding", {
         PaddingTop = UDim.new(0, 10),
         PaddingBottom = UDim.new(0, 33),
-
         Parent = self.tabPage,
     })
-
     if not self.neglectSelector then
         table.insert(
             self.connections,
@@ -11089,7 +9356,6 @@ function Tab.new(window, properties)
                 self:Select()
             end)
         )
-
         table.insert(
             self.connections,
             self.window:Connect(self.topbarItemInteract.MouseEnter, function()
@@ -11102,7 +9368,6 @@ function Tab.new(window, properties)
                 end
             end)
         )
-
         table.insert(
             self.connections,
             self.window:Connect(self.topbarItemInteract.MouseLeave, function()
@@ -11112,17 +9377,13 @@ function Tab.new(window, properties)
             end)
         )
     end
-
     -- Auto-select is handled by Window:CreateTab after insertion
-
     return self
 end
-
 function Tab:_applyVisual(stateName, tweenInfo)
     if self.neglectSelector or not self.topbarItem then
         return
     end
-
     if self.locked and stateName ~= "hidden" then
         stateName = "locked"
     end
@@ -11130,24 +9391,20 @@ function Tab:_applyVisual(stateName, tweenInfo)
     if not state then
         return
     end
-
     tabSelector.applyVisual(self, state, if self.window.settings.reducedMotion then nil else tweenInfo)
 end
-
 -- Flourish: spin the pill's fill + stroke gradients one full turn back to their resting 90deg.
 -- Used staggered per tab on the first reveal, and again when hovering an unselected tab.
 function Tab:_spinGradients()
     if self.neglectSelector or self.locked or self.window.settings.reducedMotion then
         return
     end
-
     local spinInfo = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     for _, gradient in { self.topbarItemGradient, self.topbarItemStrokeGradient } do
         gradient.Rotation = 90 - 360 -- one full turn shy of rest, so the tween lands clockwise on 90
         variables.tweenService:Create(gradient, spinInfo, { Rotation = 90 }):Play()
     end
 end
-
 local function selectReplacement(window)
     window.selectedTab = nil
     for _, tab in window.tabs do
@@ -11159,7 +9416,6 @@ local function selectReplacement(window)
     -- With no selectable pages the empty search page keeps UIPageLayout off Settings.
     window:_jumpTo(window.searchPage)
 end
-
 function Tab:_refreshLock()
     local locked = self._manualLock or self._enabled == false
     if self.locked == locked or not self.tabPage then
@@ -11182,33 +9438,27 @@ function Tab:_refreshLock()
         self:_applyVisual(if window.selectedTab == self then "selected" else "unselected", selectTweenInfo)
     end
 end
-
 function Tab:Lock(reason)
     self._manualLock = true
     self._lockReason = reason
     self:_refreshLock()
 end
-
 function Tab:Unlock()
     self._manualLock = false
     self._lockReason = nil
     self:_refreshLock()
 end
-
 function Tab:SetEnabled(enabled)
     self._enabled = enabled
     self:_refreshLock()
 end
-
 function Tab:IsLocked()
     return self.locked
 end
-
 -- Update the optional right-aligned pill badge on this sidebar tab row.
 function Tab:SetBadge(text, color)
     tabSelector.setBadge(self, text, color)
 end
-
 function Tab:Select(noAnimation)
     if self.locked or not self.tabPage then
         return
@@ -11221,26 +9471,21 @@ function Tab:Select(noAnimation)
     if self.window._searching then
         search.close(self.window, { showTabs = true, jumpTo = false })
     end
-
     self.window.selectedTab = self
     self.window:_jumpTo(self.tabPage)
-
     -- noAnimation = initial selection, the pill is still hidden and the window reveal shows it.
     -- a dev calling Navigate/Select before the first Show() hits the same case even without
     -- passing it explicitly - a tween played now would resolve while main is invisible, so the
     -- icon it targets would just pop straight to its end state the moment the window appears
     local skipAnimation = noAnimation or not self.window:_interactive()
-
     if not self.neglectSelector and not skipAnimation then
         self:_applyVisual("selected", selectTweenInfo)
     end
-
     for _, tab in self.window.tabs do
         if tab ~= self.window.selectedTab then
             tab:Deselect(skipAnimation)
         end
     end
-
     if self ~= self.window.rfSettings and self.window.settingsAction and not skipAnimation then
         variables.tweenService
             :Create(
@@ -11251,13 +9496,11 @@ function Tab:Select(noAnimation)
             :Play()
     end
 end
-
 function Tab:Deselect(noAnimation)
     if not self.neglectSelector and not noAnimation then
         self:_applyVisual("unselected", selectTweenInfo)
     end
 end
-
 -- shared tail for every CreateX: track it, order it, and reveal it if the window is
 -- already open. without this, elements added after Window:Show stay fully transparent.
 function Tab:_register(element, properties, kind)
@@ -11268,28 +9511,22 @@ function Tab:_register(element, properties, kind)
     assignOrder(element, #self.elements * 10)
     lifecycle.attach(element, properties)
     self.window:_restoreLate(element)
-
     if not self.window.hidden then
         element:_setShown(true, not self.window.settings.reducedMotion)
     end
-
     return element
 end
-
 -- Button
 function Tab:CreateButton(properties)
     return self:_register(require(script.Parent.button).new(self, properties), properties, "button")
 end
-
 -- Switch/Toggle
 function Tab:CreateToggle(properties)
     return self:_register(require(script.Parent.toggle).new(self, properties), properties, "toggle")
 end
-
 function Tab:CreateSwitch(properties)
     return self:CreateToggle(properties)
 end
-
 -- Section
 function Tab:CreateSection(properties)
     local section = self:_register(require(script.Parent.section).new(self, properties), properties)
@@ -11298,67 +9535,54 @@ function Tab:CreateSection(properties)
     end
     return section
 end
-
 -- Text (a title, a body, or both)
 function Tab:CreateText(properties)
     return self:_register(require(script.Parent.text).new(self, properties), properties)
 end
-
 -- Divider
 function Tab:CreateDivider(properties)
     return self:_register(require(script.Parent.divider).new(self, properties), properties)
 end
-
 -- Stat
 -- Progress bar
 function Tab:CreateProgress(properties)
     return self:_register(require(script.Parent.progress).new(self, properties), properties)
 end
-
 -- Console / code block
 function Tab:CreateConsole(properties)
     return self:_register(require(script.Parent.console).new(self, properties), properties)
 end
-
 function Tab:CreateStat(properties)
     return self:_register(require(script.Parent.stat).new(self, properties), properties)
 end
-
 -- Slider
 function Tab:CreateSlider(properties)
     return self:_register(require(script.Parent.slider).new(self, properties), properties, "slider")
 end
-
 -- Dropdown
 function Tab:CreateDropdown(properties)
     return self:_register(require(script.Parent.dropdown).new(self, properties), properties, "dropdown")
 end
-
 -- Input
 function Tab:CreateInput(properties)
     return self:_register(require(script.Parent.input).new(self, properties), properties, "input")
 end
-
 -- Keybind
 function Tab:CreateKeybind(properties)
     return self:_register(require(script.Parent.keybind).new(self, properties), properties, "keybind")
 end
-
 -- Color picker
 function Tab:CreateColorPicker(properties)
     return self:_register(require(script.Parent.colorpicker).new(self, properties), properties, "colorpicker")
 end
-
 -- Group (layout container). A row that wraps by default; pass direction="column" for a
 -- column. Nest a row of columns for a grid. Add elements via group:CreateX.
 function Tab:CreateGroup(properties)
     return self:_register(require(script.Parent.group).new(self, properties), properties)
 end
-
 function Tab:CreateCustom(properties)
     return self:_register(require(script.Parent.custom).new(self, properties), properties)
 end
-
 function Tab:_moveElement(element, targetIndex)
     if self.window._searching then
         search.close(self.window)
@@ -11375,37 +9599,30 @@ function Tab:_moveElement(element, targetIndex)
     end
     self:_refreshVisibility()
 end
-
 function Tab:Remove()
     local window = self.window
-
     -- search reparents elements into its results page; close it first so this tabs
     -- units go home before their page is destroyed under them
     if window._searching then
         search.close(window, { showTabs = true, jumpTo = window.selectedTab and window.selectedTab.tabPage })
     end
-
     local idx = table.find(window.tabs, self)
     if idx then
         table.remove(window.tabs, idx)
     end
-
     -- If this was the active tab, hand selection to the next visible tab
     if window.selectedTab == self then
         selectReplacement(window)
     end
-
     -- Tear every element down (flags + connections) so nothing points at, or fires on, what
     -- we're about to destroy. Groups nest, so walk their children too.
     lifecycle.teardown(window, self.elements)
-
     -- Tear down the UI; nil the refs so _applyVisual (which guards on self.topbarItem)
     -- no-ops instead of touching a destroyed instance.
     for _, connection in self.connections do
         window:Disconnect(connection)
     end
     self.connections = {}
-
     if self.topbarItem then
         window:DestroySubtree(self.topbarItem)
     end
@@ -11416,44 +9633,32 @@ function Tab:Remove()
     self.tabPage = nil
     self.elements = {}
 end
-
 return Tab
-
-
 end
-
 __ensureNode("Rayfield/components/tabSection")
 __factories["Rayfield/components/tabSection"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- A heading in the sidebar rail, grouping the tab rows under it. Same shape and props as the
 -- section in a tab's element list, so a dev who has used one already knows this one.
 --
 -- The rail only exists in the sidebar layout, so this builds nothing under the top strip.
-
 local TabSection = {}
 TabSection.__index = TabSection
 TabSection.__type = "TabSection"
-
 local locale = require(script.Parent.Parent.utility.locale)
 local log = require(script.Parent.Parent.utility.log)
-
 -- Sections sit further in than the rows they label, so the heading reads as a heading rather
 -- than a row that lost its pill. Rows inset by layout.rowInset a side, these by this.
 local sectionInset = 20
-
 -- Clearance above a section that follows something. The rail's own list spacing already
 -- separates it from the row above; this is the extra that makes it read as a new group.
 local spacingAbove = 6
-
 -- And under every section, so the first row beneath it isn't sat tight against the heading.
 local spacingBelow = 3
-
 -- Whether anything is already sitting above this one in the rail. The settings tab never gets
 -- a row, so it doesn't count, and a section that follows only another section still does.
 local function anythingAbove(window)
@@ -11464,16 +9669,13 @@ local function anythingAbove(window)
     end
     return #window.tabSections > 0
 end
-
 function TabSection.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
         name = properties.name or properties.Name or "Section",
         icon = properties.icon or properties.Icon,
     }, TabSection)
-
     -- the top strip has no rail to head, so there's nowhere to put this. say so once and hand
     -- back a handle that does nothing, rather than half-building something invisible.
     if window.layout.mode ~= "sidebar" then
@@ -11484,7 +9686,6 @@ function TabSection.new(window, properties)
         self.inert = true
         return self
     end
-
     -- height comes from the content and the padding, not a number picked to match them
     self.main = window:Create("Frame", {
         Name = self.name,
@@ -11492,29 +9693,22 @@ function TabSection.new(window, properties)
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-
         Visible = false, -- In = true
-
         Parent = window.tabList,
     })
-
     self.padding = window:Create("UIPadding", {
         PaddingTop = UDim.new(0, if anythingAbove(window) then spacingAbove else 0),
         PaddingBottom = UDim.new(0, spacingBelow),
-
         Parent = self.main,
     })
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         VerticalAlignment = Enum.VerticalAlignment.Top,
-
         Parent = self.main,
     })
-
     if self.icon then
         self.iconLabel = window:Create("ImageLabel", {
             Image = self.icon,
@@ -11522,17 +9716,13 @@ function TabSection.new(window, properties)
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             LayoutOrder = 0,
-
             -- Animation
             ImageTransparency = 1, -- In = 0.65
-
             Parent = self.main,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = window:Create("TextLabel", {
         Text = locale.t(self.name),
-
         Size = UDim2.fromOffset(0, 15),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
@@ -11542,16 +9732,12 @@ function TabSection.new(window, properties)
         TextYAlignment = Enum.TextYAlignment.Bottom,
         TextWrapped = true,
         LayoutOrder = 1,
-
         -- Animation
         TextTransparency = 1, -- In = 0.6
-
         Parent = self.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     return self
 end
-
 -- Fade with the rows around it. Visible is left alone here, the same way a row's is, so a
 -- collapse can fade the rail out before it stops drawing it.
 function TabSection:_setShown(shown, animate)
@@ -11564,13 +9750,11 @@ function TabSection:_setShown(shown, animate)
         w:_reveal(self.iconLabel, { ImageTransparency = if shown then 0.65 else 1 }, animate)
     end
 end
-
 function TabSection:_setVisible(visible)
     if self.main then
         self.main.Visible = visible
     end
 end
-
 function TabSection:Remove()
     local index = table.find(self.window.tabSections, self)
     if index then
@@ -11579,33 +9763,24 @@ function TabSection:Remove()
     self.window:DestroySubtree(self.main)
     self.main = nil
 end
-
 return TabSection
-
-
 end
-
 __ensureNode("Rayfield/components/tabSelector")
 __factories["Rayfield/components/tabSelector"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- The thing you click to change tab. A pill in the top strip, a row in the sidebar rail -
 -- different shapes, same parts under the same names, so Tab drives either one without knowing
 -- which it built. Both read TabBackground/TabStroke/TabColor, so a theme written for one
 -- layout already fits the other.
-
 local utility = script.Parent.Parent.utility
 local variables = require(utility.variables)
 local functions = require(utility.functions)
 local locale = require(utility.locale)
-
 local tabSelector = {}
-
 -- A tab needs a name or an icon, not both, so an icon rail has to have something to show for a
 -- tab that only has a name. Its first letter stands in - the same thing an avatar or a
 -- workspace switcher falls back to. utf8, not string.sub: a name can start with a multi-byte
@@ -11618,7 +9793,6 @@ local function initialOf(name: string?): string
     local first = if afterFirst then string.sub(name, 1, afterFirst - 1) else name
     return string.upper(first)
 end
-
 -- Transparencies per state. The gradients stay put; selection is only ever transparency. A
 -- state with no shadow entry leaves the shadow alone, which is how the pill (which has none)
 -- and the rail row (which does) share one apply path.
@@ -11640,29 +9814,23 @@ tabSelector.states = {
         hidden = { background = 1, stroke = 1, content = 1, shadow = 1, accent = 1 },
     },
 }
-
 -- Fill + stroke gradients, identical on both shapes. Split out so neither builder restates it.
 local function addGradients(tab, host, stroke)
     tab.topbarItemGradient = tab.window:Create("UIGradient", {
         Rotation = 90,
-
         Parent = host,
     }, { Color = { "TabBackground", functions.toColorSequence } })
-
     tab.topbarItemStrokeGradient = tab.window:Create("UIGradient", {
         Rotation = 90,
-
         Parent = stroke,
     }, { Color = { "TabStroke", functions.toColorSequence } })
 end
-
 local function addContent(tab, iconSize, withInitial)
     -- stands in for the icon while the rail is collapsed; hidden the rest of the time. Only the
     -- rail ever collapses, so the pill has no use for one.
     if withInitial and not tab.icon then
         tab.topbarItemInitial = tab.window:Create("TextLabel", {
             Text = initialOf(tab.name),
-
             Size = UDim2.fromOffset(iconSize, iconSize),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
@@ -11670,37 +9838,29 @@ local function addContent(tab, iconSize, withInitial)
             TextXAlignment = Enum.TextXAlignment.Center,
             TextYAlignment = Enum.TextYAlignment.Center,
             Visible = false,
-
             -- Animation
             TextTransparency = 1, -- In = 0 / 0.5
-
             Parent = tab.topbarItemContainer,
         }, { TextColor3 = "TabColor", FontFace = "Font" })
     end
-
     if tab.icon then
         tab.topbarItemIcon = tab.window:Create("ImageLabel", {
             -- Configurables
             -- raw value: Create routes Image through image.resolve, which already handles
             -- numbers and rbxassetid strings (concat here would double the prefix)
             Image = tab.icon,
-
             Size = UDim2.fromOffset(iconSize, iconSize),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             -- Animation
             ImageTransparency = 1, -- In = 0 / 0.5
-
             Parent = tab.topbarItemContainer,
         }, { ImageColor3 = "TabColor" })
     end
-
     if tab.name then
         tab.topbarItemTitle = tab.window:Create("TextLabel", {
             -- Configurables
             Text = locale.t(tab.name), -- tab name
-
             Size = UDim2.fromOffset(0, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
@@ -11709,15 +9869,12 @@ local function addContent(tab, iconSize, withInitial)
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true,
             LayoutOrder = 1,
-
             -- Animation
             TextTransparency = 1, -- In = 0 / 0.5
-
             Parent = tab.topbarItemContainer,
         }, { TextColor3 = "TabColor", FontFace = "Font" })
     end
 end
-
 -- A pill in the horizontal strip: hugs its own content and grows with the label.
 local function buildPill(tab)
     tab.topbarItem = tab.window:Create("Frame", {
@@ -11726,16 +9883,12 @@ local function buildPill(tab)
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0 / 0.8
         Visible = false, -- In = true
-
         LayoutOrder = tab.customOrder or 0,
-
         Parent = tab.window.tabList,
     })
-
     tab.topbarItemInteract = tab.window:Create("TextButton", {
         Active = false,
         BackgroundTransparency = 1,
@@ -11743,55 +9896,41 @@ local function buildPill(tab)
         BorderSizePixel = 0,
         Text = "",
         TextTransparency = 1,
-
         Parent = tab.topbarItem,
     })
-
     tab.window:Create("UICorner", {
         Parent = tab.topbarItem,
     }, { CornerRadius = "PillCornerRadius" })
-
     tab.topbarItemStroke = tab.window:Create("UIStroke", {
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         Color = Color3.fromRGB(255, 255, 255),
-
         -- Animation
         Transparency = 1, -- In = 0 / 0.5
-
         Parent = tab.topbarItem,
     })
-
     addGradients(tab, tab.topbarItem, tab.topbarItemStroke)
-
     tab.topbarItemContainer = tab.window:Create("Frame", {
         Size = UDim2.fromOffset(0, 34),
         AutomaticSize = Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-
         Parent = tab.topbarItem,
     })
-
     tab.window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, 13),
         PaddingRight = UDim.new(0, 14),
-
         Parent = tab.topbarItemContainer,
     })
-
     tab.topbarItemLayout = tab.window:Create("UIListLayout", {
         Padding = UDim.new(0, 6),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = tab.topbarItemContainer,
     })
-
     addContent(tab, 16, false)
 end
-
 -- A row in the sidebar rail: the width of the rail, icon then label, left aligned.
 local function buildRow(tab, layout)
     tab.topbarItem = tab.window:Create("Frame", {
@@ -11799,16 +9938,12 @@ local function buildRow(tab, layout)
         Size = UDim2.new(1, -layout.rowInset * 2, 0, layout.rowHeight),
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0.4 / 1
         Visible = false, -- In = true
-
         LayoutOrder = tab.customOrder or 0,
-
         Parent = tab.window.tabList,
     })
-
     tab.topbarItemInteract = tab.window:Create("TextButton", {
         Active = false,
         BackgroundTransparency = 1,
@@ -11816,28 +9951,20 @@ local function buildRow(tab, layout)
         BorderSizePixel = 0,
         Text = "",
         TextTransparency = 1,
-
         Parent = tab.topbarItem,
     })
-
     tab.window:Create("UICorner", {
         CornerRadius = UDim.new(0, layout.rowCornerRadius),
-
         Parent = tab.topbarItem,
     })
-
     tab.topbarItemStroke = tab.window:Create("UIStroke", {
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         Color = Color3.fromRGB(255, 255, 255),
-
         -- Animation
         Transparency = 1, -- In = 0.5
-
         Parent = tab.topbarItem,
     })
-
     addGradients(tab, tab.topbarItem, tab.topbarItemStroke)
-
     -- lifts the selected row off the rail. Offset upward so the light reads as coming from
     -- above, the same direction the window's own shadow falls, and the spread pulls the glow
     -- wide and shallow so it hugs the row rather than pooling under it.
@@ -11847,35 +9974,27 @@ local function buildRow(tab, layout)
         Offset = UDim2.new(0, 0, 0, -15),
         Spread = UDim2.new(0, 10, 0, -30),
         ZIndex = -1,
-
         -- Animation
         Transparency = 1, -- In = 0.8
-
         Parent = tab.topbarItem,
     })
-
     tab.topbarItemContainer = tab.window:Create("Frame", {
         Size = UDim2.new(1, -layout.rowPadding, 0, 24),
         Position = UDim2.new(0, layout.rowPadding, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-
         Parent = tab.topbarItem,
     })
-
     tab.topbarItemLayout = tab.window:Create("UIListLayout", {
         Padding = UDim.new(0, layout.rowContentSpacing),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = tab.topbarItemContainer,
     })
-
     addContent(tab, layout.rowIconSize, true)
-
     -- Active left-edge accent bar (fades in smoothly when tab is selected)
     tab.topbarItemAccent = tab.window:Create("Frame", {
         Name = "ActiveAccent",
@@ -11891,7 +10010,6 @@ local function buildRow(tab, layout)
         CornerRadius = UDim.new(1, 0),
         Parent = tab.topbarItemAccent,
     })
-
     -- Right-aligned live pill badge (driven by tab:SetBadge(text, color))
     tab.topbarItemBadge = tab.window:Create("Frame", {
         Name = "Badge",
@@ -11931,7 +10049,6 @@ local function buildRow(tab, layout)
         tabSelector.setBadge(tab, tab.badge, tab.badgeColor)
     end
 end
-
 function tabSelector.setBadge(tab, text, color)
     if not tab.topbarItemBadge or not tab.topbarItemBadgeLabel then
         return
@@ -11951,7 +10068,6 @@ function tabSelector.setBadge(tab, text, color)
     tab.topbarItemBadgeLabel.TextColor3 = base:Lerp(Color3.new(1, 1, 1), 0.72)
     tab.topbarItemBadge.Visible = not tab._rowCollapsed
 end
-
 function tabSelector.build(tab, layout)
     if layout.mode == "sidebar" then
         buildRow(tab, layout)
@@ -11959,7 +10075,6 @@ function tabSelector.build(tab, layout)
         buildPill(tab)
     end
 end
-
 -- Drop the row's label so the rail reads as icons only, or put it back. Snaps rather than
 -- tweens: this follows a window resize, which snaps too, so animating it would only ever
 -- trail the edge it is meant to sit inside.
@@ -11967,7 +10082,6 @@ function tabSelector.setRowCollapsed(tab, collapsed, layout)
     if layout.mode ~= "sidebar" or not tab.topbarItem then
         return
     end
-
     tab._rowCollapsed = collapsed
     if tab.topbarItemTitle then
         tab.topbarItemTitle.Visible = not collapsed
@@ -11986,14 +10100,12 @@ function tabSelector.setRowCollapsed(tab, collapsed, layout)
         then Enum.HorizontalAlignment.Center
         else Enum.HorizontalAlignment.Left
 end
-
 -- Apply one state's transparencies to whatever parts this selector actually has.
 function tabSelector.applyVisual(tab, state, tweenInfo)
     local targets = {
         [tab.topbarItem] = { BackgroundTransparency = state.background },
         [tab.topbarItemStroke] = { Transparency = state.stroke },
     }
-
     if tab.topbarItemIcon then
         targets[tab.topbarItemIcon] = { ImageTransparency = state.content }
     end
@@ -12009,7 +10121,6 @@ function tabSelector.applyVisual(tab, state, tweenInfo)
     if tab.topbarItemAccent and state.accent then
         targets[tab.topbarItemAccent] = { BackgroundTransparency = state.accent }
     end
-
     for instance, properties in targets do
         if tweenInfo then
             variables.tweenService:Create(instance, tweenInfo, properties):Play()
@@ -12020,48 +10131,35 @@ function tabSelector.applyVisual(tab, state, tweenInfo)
         end
     end
 end
-
 return tabSelector
-
-
 end
-
 __ensureNode("Rayfield/components/tag")
 __factories["Rayfield/components/tag"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Tag = {}
 Tag.__index = Tag
 Tag.__type = "Tag"
-
 -- Utility
 local utility = script.Parent.Parent.utility
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
 local image = require(utility.image)
-
 local defaultColor = Color3.fromRGB(255, 175, 15)
 local setTweenInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 function Tag.new(window, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
         text = properties.text or properties.Text or properties.title or properties.Title,
         icon = properties.icon or properties.Icon,
         color = properties.color or properties.Color or defaultColor,
     }, Tag)
-
     assert(self.icon or (self.text and self.text ~= ""), "A Tag requires an icon, text, or both.")
-
     self.main = self.window:Create("Frame", {
         Name = "Tag",
         Size = UDim2.fromOffset(10, 24),
@@ -12069,37 +10167,27 @@ function Tag.new(window, properties)
         BackgroundColor3 = self.color,
         BorderSizePixel = 0,
         LayoutOrder = properties.order or properties.Order or 0,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.window.tagContainer,
     })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
-
         Parent = self.main,
     })
-
     self.window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, 10),
         PaddingRight = UDim.new(0, 10),
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.main,
     })
-
     local contrast = functions.contrastColor(self.color)
-
     self.iconLabel = self.window:Create("ImageLabel", {
         Name = "Icon",
         Image = self.icon or "",
@@ -12108,13 +10196,10 @@ function Tag.new(window, properties)
         BackgroundTransparency = 1,
         Visible = self.icon ~= nil,
         ZIndex = 5,
-
         -- Animation
         ImageTransparency = 1, -- In = 0
-
         Parent = self.main,
     })
-
     self.title = self.window:Create("TextLabel", {
         Name = "Title",
         AnchorPoint = Vector2.new(0, 0.5),
@@ -12130,23 +10215,17 @@ function Tag.new(window, properties)
         Visible = self.text ~= nil and self.text ~= "",
         LayoutOrder = 1,
         ZIndex = 5,
-
         -- Animation
         TextTransparency = 1, -- In = 0
-
         Parent = self.main,
     }, { FontFace = "Font" })
-
     self.window.tagContainer.Visible = true
-
     -- if the window's already up, fade in now; otherwise its show handles it
     if not self.window.hidden then
         self:_setShown(true, setTweenInfo)
     end
-
     return self
 end
-
 -- animate is a boolean like every other element's _setShown, or a TweenInfo when a caller
 -- (the window's show/hide) wants its own timing. true uses the tag's default fade.
 function Tag:_setShown(shown, animate)
@@ -12162,7 +10241,6 @@ function Tag:_setShown(shown, animate)
         self.title.TextTransparency = target
     end
 end
-
 function Tag:SetColor(color)
     self.color = color
     local contrast = functions.contrastColor(color)
@@ -12170,19 +10248,16 @@ function Tag:SetColor(color)
     variables.tweenService:Create(self.iconLabel, setTweenInfo, { ImageColor3 = contrast }):Play()
     variables.tweenService:Create(self.title, setTweenInfo, { TextColor3 = contrast }):Play()
 end
-
 function Tag:SetText(text)
     self.text = text
     self.title.Text = text or ""
     self.title.Visible = text ~= nil and text ~= ""
 end
-
 function Tag:SetIcon(icon)
     self.icon = icon
     image.assign(self.iconLabel, "Image", icon)
     self.iconLabel.Visible = icon ~= nil
 end
-
 function Tag:Set(properties)
     if properties.color or properties.Color then
         self:SetColor(properties.color or properties.Color)
@@ -12194,7 +10269,6 @@ function Tag:Set(properties)
         self:SetIcon(properties.icon or properties.Icon)
     end
 end
-
 function Tag:Remove()
     -- through the window so the tracked instances and theme entries go with it
     self.window:DestroySubtree(self.main)
@@ -12206,41 +10280,29 @@ function Tag:Remove()
         self.window.tagContainer.Visible = false
     end
 end
-
 return Tag
-
-
 end
-
 __ensureNode("Rayfield/components/text")
 __factories["Rayfield/components/text"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Copy on a page: a title, a body, or both, on a card of its own. A Section names what follows
 -- it and a description belongs to the element above it, so anything that simply needs to say
 -- something had nowhere to go.
-
 local Text = {}
 Text.__index = Text
 Text.__type = "Text"
-
 local moveable = require(script.Parent.Parent.utility.moveable)
 local locale = require(script.Parent.Parent.utility.locale)
-
 local titleSize = 16
 local bodySize = 14
-
 -- the body sits back from the title, the way a description does under an element name
 local bodyShown = 0.45
-
 function Text.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -12248,7 +10310,6 @@ function Text.new(tab, properties)
         text = tostring(properties.text or properties.Text or ""),
         icon = properties.icon or properties.Icon,
     }, Text)
-
     -- the card grows with its copy rather than being given a height, since the whole point of
     -- it is text of a length nobody knows in advance
     self.main = self.window:Create("Frame", {
@@ -12257,31 +10318,23 @@ function Text.new(tab, properties)
         BorderSizePixel = 0,
         Name = if self.name ~= "" then self.name else "Text",
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         -- Animation
         BackgroundTransparency = 1, -- In = ElementTransparency
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = self.window:StyleElementBody(self.main)
-
     self.window:Create("UIPadding", {
         PaddingTop = UDim.new(0, 14),
         PaddingBottom = UDim.new(0, 14),
         PaddingLeft = UDim.new(0, 20),
         PaddingRight = UDim.new(0, 20),
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.main,
     })
-
     -- the title and its icon share a row so they sit on one line above the body
     self.titleRow = self.window:Create("Frame", {
         Name = "Title",
@@ -12290,33 +10343,26 @@ function Text.new(tab, properties)
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
         LayoutOrder = 1,
-
         Parent = self.main,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
         VerticalAlignment = Enum.VerticalAlignment.Top,
-
         Parent = self.titleRow,
     })
-
     if self.icon then
         self.iconLabel = self.window:Create("ImageLabel", {
             Image = self.icon,
             Size = UDim2.fromOffset(16, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             -- Animation
             ImageTransparency = 1, -- In = 0, with the rest of the shared set
-
             Parent = self.titleRow,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = self.window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.new(1, if self.icon then -22 else 0, 0, 0),
@@ -12328,13 +10374,10 @@ function Text.new(tab, properties)
         TextWrapped = true,
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1,
-
         -- Animation
         TextTransparency = 1, -- In = 0, with the rest of the shared set
-
         Parent = self.titleRow,
     }, { TextColor3 = "TitlingColor", FontFace = "Font" })
-
     self.body = self.window:Create("TextLabel", {
         Text = locale.t(self.text),
         Size = UDim2.new(1, 0, 0, 0),
@@ -12346,18 +10389,13 @@ function Text.new(tab, properties)
         TextWrapped = true,
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 2,
-
         -- Animation
         TextTransparency = 1, -- In = bodyShown
-
         Parent = self.main,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self:_applyPresence()
-
     return self
 end
-
 -- Hide what isn't there, row and all. A hidden child costs the layout nothing, but a visible
 -- row holding an empty label still spends its 6px of padding, which is what left a body on its
 -- own sitting 20 from the top of the card and 14 from the bottom.
@@ -12365,7 +10403,6 @@ function Text:_applyPresence()
     self.titleRow.Visible = self.name ~= "" or self.icon ~= nil
     self.body.Visible = self.text ~= ""
 end
-
 -- Swap the body. It rebinds rather than writing the label directly: the window remembers the
 -- source each localised property was built from and re-resolves them all on SetLocale, so a
 -- direct write would be undone by the next language change, replaced by a translation of the
@@ -12375,14 +10412,12 @@ function Text:Set(text)
     self.window:_bindLocale(self.body, "Text", self.text)
     self:_applyPresence()
 end
-
 -- Swap the title, on the same terms.
 function Text:SetTitle(title)
     self.name = tostring(title)
     self.window:_bindLocale(self.title, "Text", self.name)
     self:_applyPresence()
 end
-
 function Text:_setShown(shown, animate)
     -- the card, its stroke, the title and the icon are the shared set every element has
     if shown then
@@ -12390,30 +10425,21 @@ function Text:_setShown(shown, animate)
     else
         self.window:_hideCommon(self, animate)
     end
-
     self.window:_reveal(self.body, { TextTransparency = if shown then bodyShown else 1 }, animate)
 end
-
 moveable(Text)
-
 return Text
-
-
 end
-
 __ensureNode("Rayfield/components/toast")
 __factories["Rayfield/components/toast"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Toast = {}
 Toast.__index = Toast
 Toast.__type = "Toast"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local variables = require(utility.variables)
@@ -12421,14 +10447,12 @@ local functions = require(utility.functions)
 local constants = require(utility.constants)
 local image = require(utility.image)
 local hapticEngine = require(utility.HapticEngine)
-
 -- Timings (Exponential Out, matching the notification feel).
 local slideInfo = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- entry travel
 local growInfo = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- slot open/close
 local fadeLong = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- fill + stroke
 local fadeShort = TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- content + shadow
 local shrinkInfo = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out) -- exit scale
-
 local iconSize = 24 -- a glyph icon
 local avatarSize = 32 -- a user headshot (matches the old "signed in as" card)
 local leftPadding = 18 -- inside the pill, before the icon/text
@@ -12440,21 +10464,17 @@ local avatarRightPadding = 28
 local iconGap = 12 -- icon to text
 local stackPadding = 8 -- gap between stacked toasts (lives inside each, so it collapses on exit)
 local MIN_WIDTH, MAX_WIDTH = 140, 320
-
 -- Roughly what a stack can show. Past this the oldest is retired early rather than left to
 -- march offscreen still running its own dwell loop.
 local maxLive = 6
-
 -- how far above its slot the pill starts, so it flies in from off the top of the screen
 local offscreenAbove = UDim2.new(0.5, 0, 0.5, -180)
 local offscreenBelow = UDim2.new(0.5, 0, 0.5, 180)
 local centred = UDim2.new(0.5, 0, 0.5, 0)
-
 -- Auto duration from the text length, clamped to a sensible window (matches notifications).
 local function autoDuration(text)
     return math.clamp(#text * 0.06 + 3, 3, 9)
 end
-
 -- Accept a bare asset id (number) or any ready image string (rbxassetid/rbxthumb/http).
 local function resolveImage(icon)
     if type(icon) == "number" then
@@ -12462,10 +10482,8 @@ local function resolveImage(icon)
     end
     return icon
 end
-
 function Toast.new(window, properties, container)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         window = assert(window, "Missing argument #1 (Window expected)"),
         title = properties.title or properties.Title or "",
@@ -12484,9 +10502,7 @@ function Toast.new(window, properties, container)
         _hovered = false,
         _dismissed = false,
     }, Toast)
-
     self.duration = properties.duration or properties.Duration or autoDuration(self.title .. (self.subtitle or ""))
-
     -- an avatar is a bigger, edge-hugging headshot with roomier trailing padding; a plain icon
     -- is the compact glyph. these drive both the build below and _measure.
     local hasAvatar = self.avatar ~= nil and self.avatar ~= 0
@@ -12507,7 +10523,6 @@ function Toast.new(window, properties, container)
     self._rightPad = if hasAvatar then avatarRightPadding else rightPadding
     self._minWidth = math.clamp(self.minWidth or 0, MIN_WIDTH, MAX_WIDTH)
     local hasSubtitle = self.subtitle ~= nil and self.subtitle ~= ""
-
     -- Outer frame: the stack item. Invisible; only its height animates (open the slot on
     -- entry, collapse it on exit so neighbours slide up into the gap).
     self.main = self.window:Create("Frame", {
@@ -12516,17 +10531,13 @@ function Toast.new(window, properties, container)
         Size = UDim2.new(0, 0, 0, 0),
         BorderSizePixel = 0,
         ZIndex = constants.zIndex.toast,
-
         Parent = container or self.window.toasts,
     })
-
     -- inter-toast gap lives here (not on the stack layout) so it collapses with the card
     self.window:Create("UIPadding", {
         PaddingTop = UDim.new(0, stackPadding),
-
         Parent = self.main,
     })
-
     -- Inner body: the visible pill. Centred so the exit width-shrink pulls in symmetrically.
     self.body = self.window:Create("Frame", {
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -12536,50 +10547,36 @@ function Toast.new(window, properties, container)
         Active = true, -- takes clicks for click-to-dismiss
         BorderSizePixel = 0,
         ZIndex = constants.zIndex.toast,
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     })
-
     self.window:Create("UIGradient", {
         Rotation = 270,
         Offset = Vector2.new(0, -0.1),
-
         Parent = self.body,
     }, { Color = { "WindowColor", functions.toColorSequence } })
-
     self.window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
-
         Parent = self.body,
     })
-
     self.stroke = self.window:Create("UIStroke", {
         Transparency = 1, -- In = 0.9
-
         Parent = self.body,
     }, { Color = "SurfaceStroke" })
-
     self.shadow = self.window:CreateGlow(self.body, "ShadowColor", 20, 1) -- In = 0.6
-
     self.window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, self._leftPad),
         PaddingRight = UDim.new(0, self._rightPad),
-
         Parent = self.body,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, iconGap),
-
         Parent = self.body,
     })
-
     if hasIcon then
         -- glyph icons follow the theme's content colour; an avatar headshot stays untinted so the
         -- photo isn't recoloured. circular to suit both
@@ -12590,20 +10587,15 @@ function Toast.new(window, properties, container)
             BorderSizePixel = 0,
             LayoutOrder = 1,
             ZIndex = constants.zIndex.toastContent,
-
             BackgroundTransparency = 1, -- In = 0.95 (a faint plate behind avatars)
             ImageTransparency = 1, -- In = 0
-
             Parent = self.body,
         }, if hasAvatar then nil else { ImageColor3 = "ContentColor" })
-
         self.window:Create("UICorner", {
             CornerRadius = UDim.new(1, 0),
-
             Parent = self.iconLabel,
         })
     end
-
     -- text column hugs its content; the body's AutomaticSize is off (we tween its width) so
     -- this fixed height keeps the row centred
     self.container = self.window:Create("Frame", {
@@ -12613,19 +10605,15 @@ function Toast.new(window, properties, container)
         BorderSizePixel = 0,
         LayoutOrder = 2,
         ZIndex = constants.zIndex.toastContent,
-
         Parent = self.body,
     })
-
     self.window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Vertical,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 1),
-
         Parent = self.container,
     })
-
     -- the semibold title rides the theme so it tracks secure mode's brand swap and a dev's
     -- fallbackFont; the measure below reads the same key so the hug-width always matches
     self.titleLabel = self.window:Create("TextLabel", {
@@ -12637,12 +10625,9 @@ function Toast.new(window, properties, container)
         TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = if self.subtitleAbove then 2 else 1,
         ZIndex = constants.zIndex.toastContent,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "TitleFont" })
-
     if hasSubtitle then
         self.subtitleLabel = self.window:Create("TextLabel", {
             Text = self.subtitle,
@@ -12653,17 +10638,13 @@ function Toast.new(window, properties, container)
             TextXAlignment = Enum.TextXAlignment.Left,
             LayoutOrder = if self.subtitleAbove then 1 else 2,
             ZIndex = constants.zIndex.toastContent,
-
             TextTransparency = 1, -- In = 0.5
-
             Parent = self.container,
         }, { TextColor3 = "ContentColor", FontFace = "Font" })
     end
-
     -- Newest on top: the container is top-anchored, so a smaller LayoutOrder sorts higher.
     self.window._toastCount = (self.window._toastCount or 0) + 1
     self.main.LayoutOrder = -self.window._toastCount
-
     -- a callback that toasts in a loop would stack pills forever, so retire the oldest once
     -- theres more than the stack can show. top and bottom stacks count separately
     local stacks = self.window._liveToasts
@@ -12684,7 +10665,6 @@ function Toast.new(window, properties, container)
             task.spawn(oldest._dismiss, oldest)
         end
     end
-
     self._connections = {
         self.window:Connect(self.body.MouseEnter, function()
             self._hovered = true
@@ -12701,14 +10681,11 @@ function Toast.new(window, properties, container)
             end
         end),
     }
-
     task.spawn(function()
         self:_show()
     end)
-
     return self
 end
-
 -- Width the pill needs to hug its content, measured without rendering so it grows into place
 -- rather than snapping wide first. Height is fixed by line count (icon dictates the minimum).
 function Toast:_measure()
@@ -12717,10 +10694,8 @@ function Toast:_measure()
         then functions.textWidth(self.window.theme.Font, 14, self.subtitle)
         else 0
     local textWidth = math.max(titleWidth, subtitleWidth)
-
     local left = if self.iconLabel then self._leftPad + self._iconSize + iconGap else self._leftPad
     local width = math.clamp(left + textWidth + self._rightPad, self._minWidth, MAX_WIDTH)
-
     -- past the cap the labels stop hugging: pin them to the text column and truncate, so long
     -- text ends in an ellipsis instead of spilling past the pill edge
     if left + textWidth + self._rightPad > MAX_WIDTH then
@@ -12733,28 +10708,22 @@ function Toast:_measure()
             end
         end
     end
-
     local textHeight = if self.subtitleLabel then 16 + 1 + 14 else 16
     local height = math.max(textHeight, if self.iconLabel then self._iconSize else 0) + 18
-
     return width, height
 end
-
 -- Enter: open the slot to full height while the pill drops in from above and fades, staggering
 -- the content the way a notification does.
 function Toast:_show()
     if not self.main.Parent then
         return
     end
-
     hapticEngine.notify()
-
     local width, height = self:_measure()
     if self._dismissed or not self.main.Parent then
         return -- evicted mid-measure; dont replay the entrance over the exit
     end
     self.main.Size = UDim2.new(0, width, 0, 0)
-
     -- +stackPadding because the outer's top padding holds the inter-toast gap
     variables.tweenService:Create(self.main, growInfo, { Size = UDim2.new(0, width, 0, height + stackPadding) }):Play()
     variables.tweenService:Create(self.body, slideInfo, { Position = centred }):Play()
@@ -12762,7 +10731,6 @@ function Toast:_show()
     variables.tweenService:Create(self.stroke, fadeLong, { Transparency = 0.9 }):Play()
     variables.tweenService:Create(self.shadow, fadeShort, { Transparency = 0.6 }):Play()
     variables.tweenService:Create(self.titleLabel, fadeShort, { TextTransparency = 0 }):Play()
-
     task.wait(0.05)
     if self._dismissed or not self.main.Parent then
         return -- dismissed mid-stagger; dont fight the exit fade
@@ -12771,7 +10739,6 @@ function Toast:_show()
         variables.tweenService:Create(self.iconLabel, fadeShort, { BackgroundTransparency = 0.95 }):Play()
         variables.tweenService:Create(self.iconLabel, fadeShort, { ImageTransparency = 0 }):Play()
     end
-
     task.wait(0.05)
     if self._dismissed or not self.main.Parent then
         return
@@ -12779,7 +10746,6 @@ function Toast:_show()
     if self.subtitleLabel then
         variables.tweenService:Create(self.subtitleLabel, fadeShort, { TextTransparency = 0.5 }):Play()
     end
-
     -- Dwell, pausing while hovered.
     local elapsed = 0
     while elapsed < self.duration and not self._dismissed and self.main.Parent do
@@ -12788,27 +10754,22 @@ function Toast:_show()
             elapsed += dt
         end
     end
-
     self:_dismiss()
 end
-
 -- Exit: fade out while the pill shrinks (width + height collapse) - the notification exit.
 function Toast:_dismiss()
     if self._dismissed then
         return
     end
     self._dismissed = true
-
     local live = self._live
     local index = live and table.find(live, self)
     if live and index then
         table.remove(live, index)
     end
-
     if not self.main.Parent then
         return
     end
-
     variables.tweenService:Create(self.body, fadeLong, { BackgroundTransparency = 1 }):Play()
     variables.tweenService:Create(self.stroke, fadeLong, { Transparency = 1 }):Play()
     variables.tweenService:Create(self.shadow, fadeShort, { Transparency = 1 }):Play()
@@ -12821,45 +10782,34 @@ function Toast:_dismiss()
             :Create(self.iconLabel, fadeShort, { ImageTransparency = 1, BackgroundTransparency = 1 })
             :Play()
     end
-
     variables.tweenService:Create(self.body, shrinkInfo, { Size = UDim2.new(1, -60, 1, 0) }):Play()
     local collapse =
         variables.tweenService:Create(self.main, shrinkInfo, { Size = UDim2.new(0, self.main.Size.X.Offset, 0, 0) })
     collapse:Play()
     collapse.Completed:Wait()
-
     if not self.main.Parent then
         return
     end
-
     for _, connection in self._connections do
         self.window:Disconnect(connection)
     end
     self.window:DestroySubtree(self.main)
 end
-
 return Toast
-
-
 end
-
 __ensureNode("Rayfield/components/toggle")
 __factories["Rayfield/components/toggle"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local Toggle = {}
 Toggle.__index = Toggle
 Toggle.__type = "Toggle"
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local valueEvents = require(utility.valueEvents)
-
 -- Variables
 local variables = require(utility.variables)
 local functions = require(utility.functions)
@@ -12867,10 +10817,8 @@ local moveable = require(utility.moveable)
 local lockable = require(utility.lockable)
 local locale = require(utility.locale)
 local hapticEngine = require(utility.HapticEngine)
-
 function Toggle.new(tab, properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     local self = setmetatable({
         tab = assert(tab, "Missing argument #1 (Tab expected)"),
         window = tab.window,
@@ -12879,7 +10827,6 @@ function Toggle.new(tab, properties)
         description = properties.description or properties.Description,
         forgetState = properties.forgetState or properties.ForgetState or tab.forgetState, -- dont save config for this element if true.
         compact = tab.compact or false, -- true when the host is a Row
-
         flag = properties.flag
             or properties.Flag
             or (
@@ -12887,77 +10834,58 @@ function Toggle.new(tab, properties)
                     and functions.deriveFlagFromName(properties.name or properties.Name or "Switch")
                 or nil
             ),
-
         callback = properties.callback or properties.Callback or function() end,
-
         value = if (properties.value or properties.Value) ~= nil then (properties.value or properties.Value) else false,
     }, Toggle)
-
     -- register as a saveable control if flagged (works in a row too)
     self.window:_registerControl(self)
-
     if self.compact then
         self:_buildCompact()
     else
         self:_buildFull()
     end
-
     if self.description and not self.compact then
         self.descriptor = require(script.Parent.descriptor).new(self.tab, { description = self.description })
     end
-
     return self
 end
-
 -- the pill switch. same in both layouts; caller places it (pinned right / flex item)
 function Toggle:_buildSwitch(parent)
     local window = self.window
-
     self.functionContainer = window:Create("Frame", {
         BorderSizePixel = 0,
         Size = UDim2.fromOffset(50, 21),
-
         BackgroundTransparency = 1, -- In = ToggleTrackTransparency
-
         Parent = parent,
     }, { BackgroundColor3 = "ToggleTrack" })
-
     window:Create("UICorner", {
         CornerRadius = UDim.new(0, 15),
         Parent = self.functionContainer,
     })
-
     self.containerStroke = window:Create("UIStroke", {
         Transparency = 1, -- In = 0.85
         Parent = self.functionContainer,
     }, { Color = "SurfaceStroke" })
-
     self.indicator = window:Create("Frame", {
         BorderSizePixel = 0,
         Size = UDim2.fromOffset(25, 17),
         Position = self.value and UDim2.new(1, -28, 0.5, 0) or UDim2.new(1, -47, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundColor3 = self.value and self.window.theme.AccentColor or self.window.theme.ToggleKnobOff,
-
         BackgroundTransparency = 1, -- In = 0.8
-
         Parent = self.functionContainer,
     })
-
     window:Create("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = self.indicator,
     })
-
     self.indicatorStroke = window:Create("UIStroke", {
         Color = self.value and self.window.theme.AccentStroke or Color3.fromRGB(255, 255, 255),
         Transparency = 1, -- In = 0.7
         Parent = self.indicator,
     })
-
     -- Accent glow behind the selector; hidden until on (gated by Transparency: 1 hidden, AccentGlow shown)
     self.indicatorGlow = window:CreateGlow(self.indicator, "AccentColor", 20, 1)
-
     -- Dark wash over the switch for light themes (hidden on dark themes via DarkToggleOverlay).
     self.overlay = window:Create("Frame", {
         BorderSizePixel = 0,
@@ -12965,17 +10893,13 @@ function Toggle:_buildSwitch(parent)
         Position = UDim2.fromScale(0, 0),
         AnchorPoint = Vector2.new(0, 0),
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.functionContainer,
     }, { Visible = "DarkToggleOverlay" })
-
     window:Create("UICorner", {
         CornerRadius = UDim.new(0, 15),
         Parent = self.overlay,
     })
-
     self.overlayGradient = window:Create("UIGradient", {
         Rotation = 90,
         Color = ColorSequence.new({
@@ -12986,75 +10910,58 @@ function Toggle:_buildSwitch(parent)
             NumberSequenceKeypoint.new(0, 1),
             NumberSequenceKeypoint.new(1, 0.35),
         }),
-
         Parent = self.overlay,
     })
-
     return self.functionContainer
 end
-
 -- flip, animate, run callback (error-flash on fail), autosave. press anim is per-layout
 function Toggle:_performToggle()
     hapticEngine.click()
     self.value = not self.value
     self:_animateIndicator()
     self.window:_siaUsed(self, if self.value then "on" else "off", self.value)
-
     valueEvents.changed(self)
     self.window:_runGuarded(self, self.callback, self.value)
     self.window:_persist(self)
 end
-
 -- full-width: title/icon left, pill pinned right, width-bounce
 function Toggle:_buildFull()
     local window = self.window
-
     self.main = window:Create("Frame", {
         Size = UDim2.new(1, -20, 0, 41),
         BorderSizePixel = 0,
         Name = self.name,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-
         BackgroundTransparency = 1,
-
         Parent = self.tab.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     self.stroke = window:StyleElementBody(self.main)
     self.hoverOverlay = window:CreateHoverOverlay(self.main)
-
     self.container = window:Create("Frame", {
         BorderSizePixel = 0,
-
         Parent = self.main,
         Size = UDim2.new(0, 170, 0, 16),
         Position = UDim2.new(0, 20, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
     })
-
     self.containerLayout = window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = window:Create("ImageLabel", {
             Image = self.icon,
             Size = UDim2.fromOffset(16, 16),
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(250, 16),
@@ -13065,12 +10972,9 @@ function Toggle:_buildFull()
         TextXAlignment = Enum.TextXAlignment.Left,
         TextWrapped = true,
         LayoutOrder = 1,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     self.interact = window:Create("TextButton", {
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 1, 0),
@@ -13079,17 +10983,13 @@ function Toggle:_buildFull()
         AnchorPoint = Vector2.new(1, 0.5),
         TextTransparency = 1,
         ZIndex = 10,
-
         Parent = self.main,
     })
-
     -- pill pinned to the right edge
     self:_buildSwitch(self.main)
     self.functionContainer.Position = UDim2.new(1, -15, 0, 20)
     self.functionContainer.AnchorPoint = Vector2.new(1, 0.5)
-
     self.window:_wireElementHover(self)
-
     self.window:ConnectFor(self, self.interact.MouseButton1Click, function()
         variables.tweenService
             :Create(
@@ -13105,11 +11005,8 @@ function Toggle:_buildFull()
                 { Size = UDim2.new(1, -26, 0, 41) }
             )
             :Play()
-
         self:_performToggle()
-
         task.wait(0.11)
-
         variables.tweenService
             :Create(
                 self.main,
@@ -13126,57 +11023,45 @@ function Toggle:_buildFull()
             :Play()
     end)
 end
-
 -- compact (row): title left, pill right (SpaceBetween)
 function Toggle:_buildCompact()
     local window = self.window
-
     -- interact sits at ZIndex 10 so the switch pill layers cleanly over the row (see button.luau)
     self.main, self.stroke, self.interact = window:_buildCompactRow(self.tab, self.name, 10)
     self.hoverOverlay = self.interact
-
     window:Create("UIPadding", {
         PaddingLeft = UDim.new(0, 15),
         PaddingRight = UDim.new(0, 15),
-
         Parent = self.interact,
     })
-
     -- title left, pill right
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween,
         Padding = UDim.new(0, 10),
-
         Parent = self.interact,
     })
-
     self.container = window:Create("Frame", {
         AutomaticSize = Enum.AutomaticSize.X,
         Size = UDim2.fromOffset(0, 16),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         LayoutOrder = 0,
-
         Parent = self.interact,
     })
-
     -- text gives up room to the pill when tight
     window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Shrink,
         Parent = self.container,
     })
-
     window:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
-
         Parent = self.container,
     })
-
     if self.icon then
         self.iconLabel = window:Create("ImageLabel", {
             Image = self.icon,
@@ -13184,13 +11069,10 @@ function Toggle:_buildCompact()
             BorderSizePixel = 0,
             BackgroundTransparency = 1,
             LayoutOrder = 0,
-
             ImageTransparency = 1, -- In = 0
-
             Parent = self.container,
         }, { ImageColor3 = "ContentColor" })
     end
-
     self.title = window:Create("TextLabel", {
         Text = locale.t(self.name),
         Size = UDim2.fromOffset(0, 16),
@@ -13201,24 +11083,18 @@ function Toggle:_buildCompact()
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         LayoutOrder = 1,
-
         TextTransparency = 1, -- In = 0
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     -- grows to its text, shrinks + ellipsizes when tight
     window:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Shrink,
         Parent = self.title,
     })
-
     -- pill as the right-hand flex item
     self:_buildSwitch(self.interact)
     self.functionContainer.LayoutOrder = 1
-
     self.window:_wireElementHover(self)
-
     self.window:ConnectFor(self, self.interact.MouseButton1Click, function()
         variables.tweenService
             :Create(
@@ -13227,11 +11103,8 @@ function Toggle:_buildCompact()
                 { Transparency = 1 }
             )
             :Play()
-
         self:_performToggle()
-
         task.wait(0.11)
-
         variables.tweenService
             :Create(
                 self.stroke,
@@ -13241,7 +11114,6 @@ function Toggle:_buildCompact()
             :Play()
     end)
 end
-
 function Toggle:_animateIndicator()
     local info = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
     if self.indicatorGlow then
@@ -13273,11 +11145,9 @@ function Toggle:_animateIndicator()
             :Play()
     end
 end
-
 local toggleReveal = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 -- glow delayed so it doesn't bleed through the fill fade-in on window open
 local toggleGlowReveal = TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out, 0, false, 0.35)
-
 function Toggle:_setShown(shown, animate)
     local w = self.window
     if shown then
@@ -13315,7 +11185,6 @@ function Toggle:_setShown(shown, animate)
         w:_reveal(self.functionContainer, { BackgroundTransparency = 1 }, animate, toggleReveal)
     end
 end
-
 -- Re-apply the visuals that aren't plain themeProperties (the knob's state colour + the reveal
 -- transparencies) so a runtime ChangeTheme reaches the switch. Called on the visible tab only.
 function Toggle:_refreshTheme()
@@ -13334,7 +11203,6 @@ function Toggle:_refreshTheme()
         ts:Create(self.indicatorGlow, info, { Transparency = self.value and t.AccentGlow or 1 }):Play()
     end
 end
-
 -- Room the compact toggle needs: side padding + icon (and gap) if shown + title text
 -- + the gap to the pill + the pill itself. Lets a horizontal group wrap sensibly.
 function Toggle:_minWidth()
@@ -13346,18 +11214,14 @@ function Toggle:_minWidth()
     w += functions.textWidth(self.window.theme.Font, 16, locale.resolve(self.name))
     return w
 end
-
 moveable(Toggle)
 lockable(Toggle)
-
 function Toggle:Set(value, skipCallback)
     local changed = self.value ~= value
     self.value = value
-
     if changed then
         self:_animateIndicator()
     end
-
     -- fire even when unchanged: config load calls Set and relies on the callback to apply
     valueEvents.changed(self, skipCallback)
     if not skipCallback then
@@ -13365,21 +11229,15 @@ function Toggle:Set(value, skipCallback)
         self.window:_persist(self) -- skipCallback means apply quietly, so dont autosave either
     end
 end
-
 return Toggle
-
-
 end
-
 __ensureNode("Rayfield/components/window")
 __factories["Rayfield/components/window"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Utility
 local utility = script.Parent.Parent.utility
 local image = require(utility.image)
@@ -13396,20 +11254,15 @@ local layouts = require(utility.layouts)
 local chrome = require(script.Parent.chrome)
 local search = require(script.Parent.search)
 local sidebar = require(script.Parent.sidebar)
-
 -- Variables
 local variables = require(utility.variables)
-
 -- Themes
 local themes = script.Parent.Parent.themes
-
 -- Module
 local Window = {}
 Window.__index = Window
-
 -- Default entrance-reveal tween (elements override with their own where needed)
 local revealInfo = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
 -- The collapsed "pill" main morphs into on Hide, top-anchored the way the old standalone
 -- restore button used to sit. showIconOnly trades the label for a round badge.
 local collapsedSize = UDim2.fromOffset(185, 50)
@@ -13418,29 +11271,23 @@ local collapsedTop = UDim2.new(0.5, 0, 0, 20)
 local topToastOpenPosition = UDim2.new(0.5, 0, 0, 12)
 local topToastClosedPosition = UDim2.new(0.5, 0, 0, collapsedTop.Y.Offset + collapsedSize.Y.Offset + 12)
 local topToastMoveInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
 -- Width of the top-centre toast stack container. Toasts hug their own content and centre
 -- within it, so this just needs to be at least the toast's own max width.
 local maxToastWidth = 320
-
 -- Standard element row height, shared by the compact button/toggle scaffold.
 local compactRowHeight = 41
-
 -- A locked element just dims: light enough that you can still read what it was, heavy enough
 -- that it reads as out of reach. Nothing is laid over the top - a panel covering the row hides
 -- the very thing you are being told is locked. The reason goes in the description underneath,
 -- where there is nothing to compete with it.
 local lockScrimTransparency = 0.55
 local lockedDescriptionTransparency = 0.55
-
 -- How the tab selector arrives on first reveal: a quick ripple, capped so a long tab list
 -- doesn't turn the entrance into a queue.
 local tabStagger = 0.04
 local maxStaggeredTabs = 8
-
 -- How often the backstop re-checks the fit, for anything the viewport signal misses.
 local viewportReconcileInterval = 2
-
 -- The size the current screen calls for, for this window's layout. Everything downstream (the
 -- reveal target, drag clamp, collapse) reads self.size, so it all inherits whatever this returns.
 local function fitWindowSize(mode, customSize): UDim2
@@ -13456,12 +11303,10 @@ local function fitWindowSize(mode, customSize): UDim2
     end
     return windowSizing.fit(vp, mode)
 end
-
 -- Per-corner radii are newer than the oldest clients Rayfield runs on, so a shape that only
 -- rounds some of its corners has to check before it asks. Everything still gets a radius on a
 -- client without them, just the same one on all four.
 local cornerNames = { "TopLeftRadius", "TopRightRadius", "BottomLeftRadius", "BottomRightRadius" }
-
 local perCornerSupported = (function()
     return (
         pcall(function()
@@ -13471,12 +11316,10 @@ local perCornerSupported = (function()
         end)
     )
 end)()
-
 -- Resolve the sidebarLayout property: tabs down the left instead of across the top.
 local function resolveLayout(value)
     return if value then layouts.sidebar else layouts.top
 end
-
 -- Keys that drive a UIGradient and so want a ColorSequence. A dev may pass a plain Color3 for
 -- any of these and we widen it to a flat sequence, so a theme reads the same either way.
 local gradientKeys = {
@@ -13487,40 +11330,33 @@ local gradientKeys = {
     TabStroke = true,
     SliderProgress = true,
 }
-
 local function coerceThemeValue(key, value)
     if gradientKeys[key] and typeof(value) == "Color3" then
         return ColorSequence.new(value)
     end
     return value
 end
-
 local function firstColor(value)
     return if typeof(value) == "ColorSequence" then value.Keypoints[1].Value else value
 end
-
 local function setTopToastPosition(window, animate)
     local container = window._toastsTop
     if not container then
         return
     end
-
     local target = if window._collapsedShown then topToastClosedPosition else topToastOpenPosition
     if not animate or window.settings.reducedMotion or container.Position == target then
         container.Position = target
         return
     end
-
     variables.tweenService:Create(container, topToastMoveInfo, { Position = target }):Play()
 end
-
 -- A subtle raised edge for a fill: lighten a dark fill, darken a light one.
 local function edgeShade(color, amount)
     local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
     local target = if luminance > 0.5 then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
     return color:Lerp(target, amount)
 end
-
 -- Give a custom theme sensible strokes for free: when it recolours a surface but leaves the
 -- matching stroke unset, derive one from the fill so a colours-only theme still reads coherently.
 local function deriveStrokes(resolved, overrides)
@@ -13540,7 +11376,6 @@ local function deriveStrokes(resolved, overrides)
         resolved.TabStroke = ColorSequence.new(edgeShade(firstColor(resolved.TabBackground), 0.4))
     end
 end
-
 -- Resolve a theme arg to its raw key set: a table is taken as-is (partial is fine), a known
 -- name is required, anything else falls back to default. Read-only - callers never mutate it,
 -- so the require()-cached module stays clean for other windows.
@@ -13559,7 +11394,6 @@ local function themeOverrides(value)
     end
     return require(themes["default"])
 end
-
 -- A complete theme for first paint: default filled in with the given overrides, so a partial
 -- custom theme only needs the keys it wants to change and the rest fall back to default.
 local function resolveTheme(value)
@@ -13572,7 +11406,6 @@ local function resolveTheme(value)
     if typeof(value) == "table" then
         deriveStrokes(resolved, overrides)
     end
-
     -- theme modules call brandFont at first require and are cached from then on, so a
     -- fallbackFont set afterwards would never reach them. recompute against the current
     -- stand-in, unless the dev named a font themselves.
@@ -13583,13 +11416,10 @@ local function resolveTheme(value)
     if not (userTable and (userTable.TitleFont or userTable.titleFont)) then
         resolved.TitleFont = variables.brandFont(Enum.FontWeight.SemiBold)
     end
-
     return resolved
 end
-
 function Window.new(properties)
     properties = if typeof(properties) == "table" then properties else {}
-
     -- Localization is global to the running UI: a dev translator (if any) and the active locale
     -- live on the locale module. Default the locale to the player's language unless the dev pins
     -- one. Set before any label is built so the first render is already in the right language.
@@ -13600,14 +11430,12 @@ function Window.new(properties)
         locale.translator = properties.translator or properties.Translator
     end
     locale.setActive(properties.locale or properties.Locale or locale.detect())
-
     -- a dev can pick the stand-in font shown while the brand font downloads in secure mode; set it
     -- before resolveTheme below so the theme's brandFont picks it up
     local fallbackFont = properties.fallbackFont or properties.FallbackFont
     if fallbackFont then
         variables.setFallbackFont(fallbackFont)
     end
-
     -- the layout decides the window's whole shape, so it has to settle before the first fit
     local layout = resolveLayout(properties.sidebarLayout or properties.SidebarLayout)
     local rawCustomSize = properties.windowSize or properties.WindowSize
@@ -13616,7 +11444,6 @@ function Window.new(properties)
         elseif typeof(rawCustomSize) == "UDim2" then Vector2.new(rawCustomSize.X.Offset, rawCustomSize.Y.Offset)
         else nil
     local bgTransparency = math.clamp(tonumber(properties.opacity or properties.Opacity) or 0, 0, 0.5)
-
     local self = setmetatable({
         name = properties.name or properties.Name or "Rayfield Window",
         subheading = properties.subtitle or properties.Subtitle,
@@ -13626,7 +11453,6 @@ function Window.new(properties)
         size = fitWindowSize(layout.mode, customSize),
         instances = {},
         connections = {},
-
         icon = properties.icon or properties.Icon,
         showName = properties.showName or properties.ShowName or "Rayfield",
         showIcon = properties.showIcon or properties.ShowIcon or constants.icons.rayfield,
@@ -13634,7 +11460,6 @@ function Window.new(properties)
         showIconOnly = properties.showIconOnly or properties.ShowIconOnly or false,
         -- the line under the player's name in the sidebar's profile block
         profileText = properties.profile or properties.Profile,
-
         themeProperties = {},
         localeProperties = {},
         tabs = {},
@@ -13642,9 +11467,7 @@ function Window.new(properties)
         tags = {},
         selectedTab = nil,
         theme = resolveTheme(properties.theme or properties.Theme),
-
         controls = {},
-
         configuration = (function()
             local cfg = properties.configuration or properties.Configuration
             if not cfg then
@@ -13658,7 +11481,6 @@ function Window.new(properties)
             }
         end)(),
     }, Window)
-
     -- Public, always-live view of every saved control, keyed by flag. Reading returns the
     -- control's current value; assigning routes through its Set so the UI and callback fire.
     self.Flags = setmetatable({}, {
@@ -13686,7 +11508,6 @@ function Window.new(properties)
             end
         end,
     })
-
     -- Defaults before anything is built: the sidebar rail reads showProfile as it lays out, and
     -- LoadSettings lands on top of these once the UI exists.
     self.settings = {
@@ -13697,9 +11518,8 @@ function Window.new(properties)
         welcomeToast = true, -- the "signed in as" toast on first open for a new/changed account
         haptics = true, -- buzzes on presses and notifications; silent where the device has none
         showProfile = true, -- the player chip at the base of the sidebar rail
-        usageAnalytics = true, -- SIA: anonymous counts of what is used (utility/sia)
+        usageAnalytics = false, -- SIA (utility/sia). Slopix build: off unless the player turns it on
     }
-
     -- Rayfield Gen2 Screen
     self.screenGui = self:Create("ScreenGui", {
         Name = variables.httpService:GenerateGUID(false),
@@ -13708,10 +11528,8 @@ function Window.new(properties)
         Enabled = true,
         DisplayOrder = constants.displayOrder.window,
         ZIndexBehavior = Enum.ZIndexBehavior.Global,
-
         Parent = variables.guiContainer,
     })
-
     -- Window
     self.main = self:Create("Frame", {
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -13723,32 +11541,23 @@ function Window.new(properties)
         Size = UDim2.fromOffset((self.size.X.Offset - 50), 0),
         BackgroundTransparency = 1, -- In = 0
         Visible = false, -- In == true
-
         Parent = self.screenGui,
     })
-
     self.drag = require(script.Parent.drag).new(self)
     self:_buildResizeGrip()
-
     self.windowCorner = self:Create("UICorner", {
-
         Parent = self.main,
     }, { CornerRadius = "CornerRoundness" })
-
     self.windowStroke = self:Create("UIStroke", {
         -- Animations
         Transparency = 1, -- In = 0.95
-
         Parent = self.main,
     }, { Color = "SurfaceStroke" })
-
     self.windowGradient = self:Create("UIGradient", {
         Rotation = 270,
         Offset = Vector2.new(0, -0.1),
-
         Parent = self.main,
     }, { Color = { "WindowColor", functions.toColorSequence } })
-
     -- Bottom fade - gradient overlay so elements scroll out softly at the base of the content.
     -- Sized and anchored to whatever the layout gives the content: the full window under top
     -- tabs, the card alone beside a sidebar.
@@ -13759,20 +11568,15 @@ function Window.new(properties)
         Position = UDim2.fromScale(1, 1),
         Size = self.layout.fadeSize,
         ZIndex = constants.zIndex.bottomFade,
-
         -- Animation
         BackgroundTransparency = 1, -- In = 0
-
         Parent = self.main,
     })
-
     self.bottomFadeCorner = self:_roundCorners(self.bottomFade, self.layout.fadeCorners)
-
     self.bottomFadeGradient = self:Create("UIGradient", {
         Rotation = 270,
         Offset = Vector2.new(0, 0.2),
         Transparency = self.layout.fadeTransparency,
-
         Parent = self.bottomFade,
     }, {
         -- Track the window's colour at its base (keypoint 0 sits at the bottom under Rotation 270)
@@ -13784,39 +11588,31 @@ function Window.new(properties)
             end,
         },
     })
-
     -- Topbar
     self.topbar = self:Create("Frame", {
-
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 0, self.layout.topbarHeight),
         -- Active so empty topbar space can catch input directly - tabs/actions/search sit on
         -- top and still get first pick, this is just the backdrop becoming a drag handle
         Active = true,
-
         Parent = self.main,
     })
-
     self.topContainer = self:Create("Frame", {
         Size = UDim2.new(0, 300, 0, 24),
         Position = UDim2.new(0, 25, 0.5, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
-
         Parent = self.topbar,
     })
-
     self.topContainerLayout = self:Create("UIListLayout", {
         Padding = UDim.new(0, 8),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.topContainer,
     })
-
     self.titleContainer = self:Create("Frame", {
         Size = UDim2.fromOffset(50, 24),
         Position = UDim2.new(0, 25, 0.5, 0),
@@ -13824,74 +11620,56 @@ function Window.new(properties)
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
         LayoutOrder = 1,
-
         Parent = self.topContainer,
     })
-
     self.titleContainerLayout = self:Create("UIListLayout", {
         Padding = UDim.new(0, 3),
         FillDirection = Enum.FillDirection.Vertical,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.titleContainer,
     })
-
     if self.name then
         self.title = self:Create("TextLabel", {
             -- Configurables
             Text = locale.t(self.name), -- window name
-
             FontFace = variables.brandFont(Enum.FontWeight.Medium),
-
             Size = UDim2.fromOffset(50, 20),
             AutomaticSize = Enum.AutomaticSize.X,
-
             BackgroundTransparency = 1,
             TextSize = 20,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true,
-
             -- Animations
             TextTransparency = 1, -- In = 0
-
             Parent = self.titleContainer,
         }, { FontFace = "Font", TextColor3 = "TitlingColor" })
     end
-
     if self.icon then
         self.topbarIcon = self:Create("ImageLabel", {
             Image = self.icon,
-
             BackgroundTransparency = 1,
             Size = UDim2.fromOffset(32, 32),
-
             -- Animation
             ImageTransparency = 1, -- In = 0
-
             Parent = self.topContainer,
         }, { ImageColor3 = "TitlingColor" })
     end
-
     if self.subheading then
         self.subtitle = self:Create("TextLabel", {
             -- Configurables
             Text = locale.t(self.subheading), -- window name
-
             Size = UDim2.fromOffset(50, 12),
             AutomaticSize = Enum.AutomaticSize.X,
             BackgroundTransparency = 1,
             TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true,
-
             -- Animations
             TextTransparency = 1, -- In = 0.7
-
             Parent = self.titleContainer,
         }, { TextColor3 = "TitlingColor", FontFace = "Font" })
     end
-
     local tagsLeft = string.lower(properties.tagAlignment or properties.TagAlignment or "right") == "left"
     self.tagContainer = self:Create("Frame", {
         AnchorPoint = Vector2.new(if tagsLeft then 0 else 1, 0.5),
@@ -13901,24 +11679,18 @@ function Window.new(properties)
         BackgroundTransparency = 1,
         LayoutOrder = 2,
         Visible = false,
-
         Parent = if tagsLeft then self.topContainer else self.topbar,
     })
-
     self.tagContainerLayout = self:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.tagContainer,
     })
-
     -- Shadow (Transparency 1 here, tweened to 0.6 on show)
     self.windowShadow = self:CreateGlow(self.main, "ShadowColor", 20, 1)
-
     -- Elements Preparation
-
     -- Anchored bottom-right in both layouts: under top tabs it fills the width, beside a
     -- sidebar it gives the rail its slice off the left and becomes a card in the corner.
     self.elements = self:Create("Frame", {
@@ -13929,32 +11701,24 @@ function Window.new(properties)
         BorderSizePixel = 0,
         BackgroundTransparency = 1,
         ClipsDescendants = true,
-
         Parent = self.main,
     })
-
     if self.layout.mode == "sidebar" then
         self.elementsCorner = self:_roundCorners(self.elements, self.layout.cardCorners)
-
         self.elementsStroke = self:Create("UIStroke", {
             ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-
             -- Animation
             Transparency = 1, -- In = 0
-
             Parent = self.elements,
         }, { Color = "SurfaceStroke" })
-
         -- the rim is the gradient's job: a diagonal sweep that's brightest at the top-left
         -- corner and gone by the bottom-right, where the window's own stroke already runs
         self:Create("UIGradient", {
             Rotation = self.layout.cardStrokeRotation,
             Transparency = self.layout.cardStrokeTransparency,
-
             Parent = self.elementsStroke,
         })
     end
-
     self.elementsLayout = self:Create("UIPageLayout", {
         Animated = true,
         Padding = UDim.new(0, 0),
@@ -13962,19 +11726,15 @@ function Window.new(properties)
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Center,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         -- Tabs switch via the topbar only. Kill the built-in input so scrolling a long page
         -- (or a nudge on a controller) never flips to another tab under you.
         ScrollWheelInputEnabled = false,
         GamepadInputEnabled = false,
         TouchInputEnabled = false,
-
         EasingStyle = Enum.EasingStyle.Exponential,
         TweenTime = 0.4,
-
         Parent = self.elements,
     })
-
     -- Tabs Preparation. Either shape is `tabList` from here on, so nothing downstream has to
     -- know which one it got.
     if self.layout.mode == "sidebar" then
@@ -13987,57 +11747,45 @@ function Window.new(properties)
             Size = UDim2.new(1, 0, 0, self.layout.tabStripHeight),
             Position = UDim2.new(0.5, 0, 0, self.layout.tabStripTop),
             AnchorPoint = Vector2.new(0.5, 0),
-
             BackgroundTransparency = 1,
             AutomaticCanvasSize = Enum.AutomaticSize.X,
             CanvasSize = UDim2.new(0, 0, 0, 0),
             ScrollBarThickness = 0,
             ScrollBarImageTransparency = 1,
             ScrollingDirection = Enum.ScrollingDirection.X,
-
             Parent = self.main,
         })
-
         self.tabListLayout = self:Create("UIListLayout", {
             Padding = UDim.new(0, 7),
             FillDirection = Enum.FillDirection.Horizontal,
             VerticalAlignment = Enum.VerticalAlignment.Center,
             HorizontalAlignment = Enum.HorizontalAlignment.Left,
             SortOrder = Enum.SortOrder.LayoutOrder,
-
             Parent = self.tabList,
         })
-
         self:Create("UIPadding", {
             PaddingLeft = UDim.new(0, 22),
             PaddingRight = UDim.new(0, 10),
-
             Parent = self.tabList,
         })
     end
-
     -- Actions
     self.actionContainer = self:Create("Frame", {
-
         AnchorPoint = Vector2.new(1, 0.5),
         AutomaticSize = Enum.AutomaticSize.X,
         Size = UDim2.fromOffset(0, 24),
         Position = UDim2.new(1, -20, 0.5, 0),
         BackgroundTransparency = 1,
-
         Parent = self.topbar,
     })
-
     self.actionsListLayout = self:Create("UIListLayout", {
         Padding = UDim.new(0, 5),
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = Enum.HorizontalAlignment.Right,
         SortOrder = Enum.SortOrder.LayoutOrder,
-
         Parent = self.actionContainer,
     })
-
     if not tagsLeft then
         -- Follow the actual action strip, including custom actions and changes of layout.
         local function placeTags()
@@ -14046,52 +11794,42 @@ function Window.new(properties)
         self:Connect(self.actionContainer:GetPropertyChangedSignal("AbsoluteSize"), placeTags)
         placeTags()
     end
-
     self.rfSettings = self:CreateTab({
         name = "Rayfield Settings",
         customOrder = 1000,
-
         neglectSelector = true,
         -- everything here is ephemeral: these controls persist to rayfield.rfld via SaveSettings,
         -- never the user's config. children inherit this, so none of them opt out individually.
         forgetState = true,
     })
-
     require(script.Parent.action).new(self, {
         name = "Close",
         icon = constants.icons.close,
         order = 1,
-
         callback = function()
             self:ToggleHide()
         end,
     })
-
     self.minimiseAction = require(script.Parent.action).new(self, {
         name = "Minimise",
         icon = constants.icons.minimise,
         order = 2,
-
         callback = function()
             self:ToggleMinimise()
         end,
     })
-
     self.settingsAction = require(script.Parent.action).new(self, {
         name = "Settings",
         icon = constants.icons.settings,
         order = 3,
         linkedTab = self.rfSettings,
-
         callback = function()
             self.rfSettings:Select()
         end,
     })
-
     search.build(self)
     -- the field is built after the rail, so hand it the width the rail actually settled on
     self:_applyRailWidth()
-
     self.unloaded = false
     self.minimised = false
     self.hidden = true
@@ -14099,7 +11837,6 @@ function Window.new(properties)
     self._revealing = false
     self.hasShownOnce = false
     self._collapsedShown = false
-
     -- saved settings land after the rail was built against the defaults, so let it settle again
     self:LoadSettings()
     if self.layout.mode == "sidebar" then
@@ -14115,10 +11852,8 @@ function Window.new(properties)
     self:_bindTopbarDrag()
     self:_watchViewport()
     self:_buildSettingsUI()
-
     return self
 end
-
 -- start or stop the gradient drift to match the current theme. called on build and on every
 -- ChangeTheme, so switching into or out of an animated theme takes effect either way.
 function Window:_syncLiveAnimation()
@@ -14132,7 +11867,6 @@ function Window:_syncLiveAnimation()
     if self._liveAnimating then
         return -- already drifting
     end
-
     self._liveAnimating = true
     -- generation stamp: an old loop parked in Completed:Wait() through a static->animated
     -- swap wakes up stale and exits, instead of drifting alongside the new loop
@@ -14141,13 +11875,11 @@ function Window:_syncLiveAnimation()
     task.spawn(function()
         local out = true
         local tweenInfo = TweenInfo.new(10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
         while self._liveGeneration == generation and self._liveAnimating and not self.unloaded do
             local tweenW = variables.tweenService:Create(self.windowGradient, tweenInfo, {
                 Offset = Vector2.new(if out then 0.4 else -0.2, 0),
                 Rotation = (if out then 220 else 280),
             })
-
             self._liveTween = tweenW
             tweenW:Play()
             tweenW.Completed:Wait()
@@ -14159,7 +11891,6 @@ function Window:_syncLiveAnimation()
         end
     end)
 end
-
 function Window:ChangeTheme(theme)
     -- A named theme fully switches: resolve against default so keys it omits reset rather than
     -- lingering from the previous theme. A partial table just overrides the keys it names.
@@ -14171,11 +11902,9 @@ function Window:ChangeTheme(theme)
     if typeof(theme) == "table" then
         deriveStrokes(self.theme, overrides)
     end
-
     for instance, properties in self.themeProperties do
         for property, value in properties do
             local targetValue = if typeof(value) == "table" then value[2](self.theme[value[1]]) else self.theme[value]
-
             if typeof(targetValue) == "Color3" or typeof(targetValue) == "number" then
                 variables.tweenService
                     :Create(
@@ -14189,7 +11918,6 @@ function Window:ChangeTheme(theme)
             end
         end
     end
-
     -- themeProperties above only carry plain colours; reveal-driven transparencies and state
     -- colours (the toggle knob, field fills, glows) aren't, so refresh the elements to reach
     -- them on a live swap. Every tab's elements stay shown (just page-clipped), settings
@@ -14201,10 +11929,8 @@ function Window:ChangeTheme(theme)
     else
         self:_refreshElementThemes()
     end
-
     self:_syncLiveAnimation()
 end
-
 function Window:_refreshElementThemes()
     for _, tab in self.tabs do
         for _, element in tab.elements do
@@ -14214,7 +11940,6 @@ function Window:_refreshElementThemes()
         end
     end
 end
-
 function Window:CreateTab(properties)
     assert(not self.unloaded, "Cannot create a tab on an unloaded window.")
     if type(getthreadidentity) == "function" and type(setthreadidentity) == "function" then
@@ -14225,12 +11950,10 @@ function Window:CreateTab(properties)
         end)
     end
     local newTab = require(script.Parent.tab).new(self, properties)
-
     table.insert(self.tabs, newTab)
     if self._sia then
         self._sia:tabName(#self.tabs, newTab.name)
     end
-
     if not newTab.neglectSelector then
         local isFirstVisible = true
         for _, tab in self.tabs do
@@ -14242,7 +11965,6 @@ function Window:CreateTab(properties)
         if isFirstVisible and not newTab.locked then
             newTab:Select(true)
         end
-
         -- a tab built after the window is already open reveals its pill right away, the
         -- same way _register shows late elements. hidden/minimised windows reveal on restore.
         if not self.hidden and not self.minimised then
@@ -14253,27 +11975,22 @@ function Window:CreateTab(properties)
             )
         end
     end
-
     return newTab
 end
-
 -- A heading in the sidebar rail. Same props as a tab's CreateSection, and it groups the tab
 -- rows created after it the way that one groups elements. Sidebar layout only.
 function Window:CreateSection(properties)
     assert(not self.unloaded, "Cannot create a section on an unloaded window.")
     local section = require(script.Parent.tabSection).new(self, properties)
     table.insert(self.tabSections, section)
-
     -- built after the window is already open: reveal it now, the same way a late tab reveals
     -- its row rather than waiting for the next open
     if not section.inert and not self.hidden and not self.minimised then
         section:_setVisible(true)
         section:_setShown(true, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
     end
-
     return section
 end
-
 -- Sections ride with the rows they label, so every path that fades or hides the rail's rows
 -- says the same thing to them.
 function Window:_setTabSectionsShown(shown, tweenInfo)
@@ -14281,20 +11998,17 @@ function Window:_setTabSectionsShown(shown, tweenInfo)
         section:_setShown(shown, tweenInfo)
     end
 end
-
 function Window:_setTabSectionsVisible(visible)
     for _, section in self.tabSections do
         section:_setVisible(visible)
     end
 end
-
 function Window:CreateTag(properties)
     assert(not self.unloaded, "Cannot create a tag on an unloaded window.")
     local newTag = require(script.Parent.tag).new(self, properties)
     table.insert(self.tags, newTag)
     return newTag
 end
-
 -- SIA (utility/sia): anonymous counts of what players use. Off when the player
 -- turned it off here, set getgenv().RAYFIELD_ANALYTICS = false, or in Studio. Every call is
 -- a no-op without it, and none of them can slow or break the window.
@@ -14331,9 +12045,7 @@ function Window:_siaStart(properties)
         sia:window("open")
     end
 end
-
 local SIA_VALUE = { [true] = 1, [false] = 0 }
-
 -- The element's tab position, for its place in the layout.
 -- A tab's place for SIA: Rayfield's own settings page is tab 0, the script's tabs follow.
 function Window:_siaTab(tab)
@@ -14342,7 +12054,6 @@ function Window:_siaTab(tab)
     end
     return table.find(self.tabs, tab) or 0
 end
-
 function Window:_siaElement(element, kind)
     if not self._sia then
         return
@@ -14354,7 +12065,6 @@ function Window:_siaElement(element, kind)
     end
     self:_siaState(element)
 end
-
 -- A player did something with an element (never a script's own Set). value: 0..1 where the
 -- element has one (a toggle's state, a slider's share of its range).
 function Window:_siaUsed(element, action, value)
@@ -14366,7 +12076,6 @@ function Window:_siaUsed(element, action, value)
     end
     self._sia:used(element._sia, action, value)
 end
-
 -- Register a saveable control under its flag. Keeps flags unique so two same-named
 -- elements dont clobber each other's saved value. Updates control.flag to the key we
 -- actually stored under and returns it.
@@ -14374,7 +12083,6 @@ function Window:_registerControl(control)
     if not control.flag or control.flag == "" or control.forgetState then
         return
     end
-
     local flag = control.flag
     if self.controls[flag] then
         local n = 2
@@ -14390,12 +12098,10 @@ function Window:_registerControl(control)
                 .. "'. Set a unique flag to keep it stable across sessions."
         )
     end
-
     control.flag = flag
     self.controls[flag] = control
     return flag
 end
-
 -- Restore an element built after the config was already loaded. autoLoad only fires once on
 -- first Show, so without this a late element (one built after a remote fetch, say) keeps its
 -- default and the next autosave writes that default over the saved value.
@@ -14405,13 +12111,11 @@ function Window:_restoreLate(element)
     if not self._loadedConfig or not element.flag or element.forgetState then
         return
     end
-
     local wasLoading = self._loading
     self._loading = true -- dont autosave the value we just read back
     persistence.applyTo(element, self._loadedConfig[element.flag])
     self._loading = wasLoading
 end
-
 -- Autosave a control's value after an interactive or programmatic change, when the window is
 -- set to autoSave and the control opts into persistence. Every Set/commit path funnels here so
 -- persistence stays uniform across elements.
@@ -14431,7 +12135,6 @@ function Window:_siaState(control)
         self._sia:state(control._sia, v)
     end
 end
-
 function Window:_persist(control)
     -- _loading: a config restore fires every control's callback, but must not autosave back over
     -- the file it's reading (or storm Save once per control)
@@ -14440,7 +12143,6 @@ function Window:_persist(control)
         task.spawn(self.Save, self)
     end
 end
-
 -- Drop a control from the flag registry when its element is removed, so Save/Load and the
 -- Flags view never touch a destroyed instance.
 function Window:_unregisterControl(control)
@@ -14448,7 +12150,6 @@ function Window:_unregisterControl(control)
         self.controls[control.flag] = nil
     end
 end
-
 -- find a keybind element currently bound to `key`, skipping `exclude` and unbound keys. lets
 -- the menu-toggle keybind refuse a key an element keybind already owns. keybinds only live at
 -- tab level (groups dont hold them), so a scan over each tab's elements catches them all.
@@ -14465,7 +12166,6 @@ function Window:_keybindUsing(key, exclude)
     end
     return nil
 end
-
 function Window:Notify(properties)
     if self.unloaded then
         return -- nothing to parent into once the ScreenGui is gone
@@ -14477,10 +12177,8 @@ function Window:Notify(properties)
             Position = UDim2.new(1, -20, 1, -20),
             AnchorPoint = Vector2.new(1, 1),
             BackgroundTransparency = 1,
-
             Parent = self.screenGui,
         })
-
         self:Create("UIListLayout", {
             FillDirection = Enum.FillDirection.Vertical,
             VerticalAlignment = Enum.VerticalAlignment.Bottom,
@@ -14489,14 +12187,11 @@ function Window:Notify(properties)
             -- No padding here: the gap lives inside each notification so removing
             -- one doesn't drop an external gap and jolt the stack.
             Padding = UDim.new(0, 0),
-
             Parent = self.notifications,
         })
     end
-
     return require(script.Parent.notification).new(self, properties)
 end
-
 -- Top-centre / bottom-centre toast stack. Like Notify but for brief, centred messages that drop
 -- in from the top (or rise from the bottom) of the screen (newest on top). Each toast takes
 -- { title, subtitle?, icon?, duration?, position? }.
@@ -14504,7 +12199,6 @@ function Window:Toast(properties)
     if self.unloaded then
         return
     end
-
     -- both casings and any case for the value, like every other toast property
     properties = if typeof(properties) == "table" then properties else {}
     local position = properties.position or properties.Position or "Top"
@@ -14512,7 +12206,6 @@ function Window:Toast(properties)
     properties.position = if isTop then "Top" else "Bottom"
     local containerKey = if isTop then "_toastsTop" else "_toastsBottom"
     local container = self[containerKey]
-
     if not container then
         container = self:Create("Frame", {
             Name = "Toasts",
@@ -14521,10 +12214,8 @@ function Window:Toast(properties)
             AnchorPoint = if isTop then Vector2.new(0.5, 0) else Vector2.new(0.5, 1),
             BackgroundTransparency = 1,
             ZIndex = constants.zIndex.toast,
-
             Parent = self.screenGui,
         })
-
         self:Create("UIListLayout", {
             FillDirection = Enum.FillDirection.Vertical,
             VerticalAlignment = if isTop then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom,
@@ -14532,22 +12223,17 @@ function Window:Toast(properties)
             SortOrder = Enum.SortOrder.LayoutOrder,
             -- gap lives inside each toast so removing one collapses its gap with it
             Padding = UDim.new(0, 0),
-
             Parent = container,
         })
-
         self[containerKey] = container
-
         -- the pill may already hold the top slot, so let the one rule place it rather than
         -- restating it here. nothing's been on screen yet, so there's nothing to move
         if isTop then
             setTopToastPosition(self, false)
         end
     end
-
     return require(script.Parent.toast).new(self, properties, container)
 end
-
 -- Centred modal over a dimmed backdrop. Takes { title, subtitle?, icon?, content?, boxes?,
 -- options?, dismissable? } - give it options for a choice dialog, or boxes for a changelog.
 -- Returns the popup handle (call :Close() to dismiss it yourself).
@@ -14557,7 +12243,6 @@ function Window:Popup(properties)
     end
     return require(script.Parent.popup).new(self, properties)
 end
-
 -- Keep the same completion handlers for instant and animated transitions.
 function Window:_transition(instance, info, props, done)
     if self.settings.reducedMotion then
@@ -14575,7 +12260,6 @@ function Window:_transition(instance, info, props, done)
     end
     tween:Play()
 end
-
 function Window:_afterMotion(seconds, callback)
     if self.settings.reducedMotion then
         callback()
@@ -14583,7 +12267,6 @@ function Window:_afterMotion(seconds, callback)
         task.delay(seconds, callback)
     end
 end
-
 function Window:Hide()
     -- idempotent: a second Hide while collapsed would capture the pill spot as the
     -- restore position and teleport the window there on the next Show
@@ -14593,24 +12276,20 @@ function Window:Hide()
     if self._sia then
         self._sia:window("minimise")
     end
-
     -- drop out of search first so we grow back into the normal tab view on next show. tabList
     -- stays hidden here since the collapse hides it anyway; Show re-enables it.
     if self._searching then
         search.close(self, { showTabs = false, jumpTo = self.selectedTab and self.selectedTab.tabPage })
     end
-
     -- a keybind left recording would capture the next keypress against an invisible UI and
     -- eat the toggle key
     if self._recordingKeybind then
         self._recordingKeybind:_stopRecording()
     end
-
     self.animating = true
     self._revealing = true
     self.hidden = true
     self.collapsedInteract.Visible = false -- re-shown once the collapse settles, below
-
     -- closing while minimised closes properly rather than leaving a stale minimised state -
     -- Show always grows back to the full (non-minimised) layout, so the flag and icon need
     -- to agree with that
@@ -14618,12 +12297,9 @@ function Window:Hide()
         self.minimised = false
         image.assign(self.minimiseAction.iconLabel, "Image", constants.icons.minimise) -- back to the minimise icon
     end
-
     -- remember where the window sat so Show grows it back to the same spot
     self._restorePosition = self.main.Position
-
     local home, size = self:_collapsedRect()
-
     local fadeInfo = if self.settings.reducedMotion
         then nil
         else TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -14632,7 +12308,6 @@ function Window:Hide()
     local moveInfo = TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut)
     local cornerInfo = TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut)
     local faceInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
     -- shrink the drag bar back down the same way it grows in on first reveal, instead of
     -- just cutting it
     self:_transition(self.drag.dragCosmetic, fadeInfo, { Size = UDim2.fromOffset(0, 4), BackgroundTransparency = 1 })
@@ -14642,11 +12317,9 @@ function Window:Hide()
         end
         self.drag.drag.Visible = false
     end)
-
     -- fade the window's own chrome out; main keeps its own background/gradient/corner the
     -- whole time, it just reshapes underneath - there's nothing to hand off to
     self:_fadeSurfaces(false, fadeInfo)
-
     if self.title then
         self:_transition(self.title, fadeInfo, { TextTransparency = 1 })
     end
@@ -14656,26 +12329,21 @@ function Window:Hide()
     if self.topbarIcon then
         self:_transition(self.topbarIcon, fadeInfo, { ImageTransparency = 1 })
     end
-
     for _, action in ipairs(self.actionContainer:GetChildren()) do
         if action:IsA("Frame") then
             self:_transition(action.ImageLabel, fadeInfo, { ImageTransparency = 1 })
         end
     end
-
     for _, tag in self.tags do
         tag:_setShown(false, fadeInfo)
     end
-
     for _, tab in pairs(self.tabs) do
         if not tab.neglectSelector and tab.topbarItem then
             tab:_applyVisual("hidden", fadeInfo)
         end
     end
     self:_setTabSectionsShown(false, fadeInfo)
-
     self:_fadeSelectedElementsOut()
-
     -- collapse into the pill in one continuous move - size and position tweened together
     -- so they stay perfectly in sync throughout
     self:_transition(self.main, moveInfo, { Size = size, Position = home }, function()
@@ -14684,7 +12352,6 @@ function Window:Hide()
         if self.unloaded or not self.hidden then
             return
         end
-
         -- The pill now occupies the top-centre slot. Move the stack only when the frame says
         -- the collapse is complete, so this cannot drift from the animation that creates it.
         self._collapsedShown = true
@@ -14694,7 +12361,6 @@ function Window:Hide()
         self._revealing = false
     end)
     self:_transition(self.windowCorner, cornerInfo, { CornerRadius = UDim.new(1, 0) })
-
     -- once the chrome's faded, drop it and the scrolling content so nothing squashes/pokes
     -- out as the frame shrinks around it, then bring the collapsed face up over the top
     self:_afterMotion(0.18, function()
@@ -14703,11 +12369,9 @@ function Window:Hide()
         end
         self.topbar.Visible = false
         self:_setContentVisible(false)
-
         chrome.setCollapsedShown(self, true, if self.settings.reducedMotion then nil else faceInfo)
     end)
 end
-
 function Window:ToggleHide()
     if self.animating then
         return
@@ -14718,7 +12382,6 @@ function Window:ToggleHide()
         self:Hide()
     end
 end
-
 function Window:ToggleMinimise()
     if self.animating or self.hidden then
         return
@@ -14726,26 +12389,20 @@ function Window:ToggleMinimise()
     if self._sia then
         self._sia:window(if self.minimised then "restore" else "minimise")
     end
-
     -- minimising drops out of search back to the tab view first, so it grows back normally
     if self._searching then
         search.close(self, { showTabs = true })
     end
-
     self.animating = true
-
     local sizeInfo = TweenInfo.new(0.5, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
     local fadeInfo = if self.settings.reducedMotion
         then nil
         else TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
     if self.minimised then
         self.minimised = false
         image.assign(self.minimiseAction.iconLabel, "Image", constants.icons.minimise) -- back to the minimise icon
-
         self:_transition(self.main, sizeInfo, { Size = self.size })
         self:_fadeSurfaces(true, fadeInfo)
-
         self:_transition(self.drag.drag, sizeInfo, {
             Position = UDim2.new(
                 self.main.Position.X.Scale,
@@ -14754,7 +12411,6 @@ function Window:ToggleMinimise()
                 self.main.Position.Y.Offset + self.size.Y.Offset / 2 + 15
             ),
         })
-
         -- once the window's grown back, fade the content and tab pills in rather than
         -- snapping them visible
         self:_afterMotion(0.2, function()
@@ -14762,7 +12418,6 @@ function Window:ToggleMinimise()
                 return -- re-minimised or hidden mid animation
             end
             self:_setContentVisible(true)
-
             for _, tab in pairs(self.tabs) do
                 if not tab.neglectSelector and tab.topbarItem then
                     tab.topbarItem.Visible = true
@@ -14771,17 +12426,14 @@ function Window:ToggleMinimise()
             end
             self:_setTabSectionsVisible(true)
             self:_setTabSectionsShown(true, fadeInfo)
-
             self:_revealElements(0.035, 0.4)
         end)
-
         self:_afterMotion(0.5, function()
             self.animating = false
         end)
     else
         self.minimised = true
         image.assign(self.minimiseAction.iconLabel, "Image", constants.icons.maximise) -- maximise icon while minimised
-
         -- fade the content + tab pills out instead of cutting them, then hide them once faded
         -- so they don't sit clipped under the collapsed bar
         self:_fadeSelectedElementsOut()
@@ -14791,7 +12443,6 @@ function Window:ToggleMinimise()
             end
         end
         self:_setTabSectionsShown(false, fadeInfo)
-
         self:_afterMotion(0.3, function()
             if not self.minimised then
                 return -- restored mid animation
@@ -14804,10 +12455,8 @@ function Window:ToggleMinimise()
             end
             self:_setTabSectionsVisible(false)
         end)
-
         self:_fadeSurfaces(false, fadeInfo)
         self:_transition(self.main, sizeInfo, { Size = UDim2.fromOffset(self.size.X.Offset, self.layout.topbarHeight) })
-
         self:_transition(self.drag.drag, sizeInfo, {
             Position = UDim2.new(
                 self.main.Position.X.Scale,
@@ -14816,13 +12465,11 @@ function Window:ToggleMinimise()
                 self.main.Position.Y.Offset + self.layout.topbarHeight / 2 + 15
             ),
         })
-
         self:_afterMotion(0.5, function()
             self.animating = false
         end)
     end
 end
-
 -- Park the drag bar under the window's bottom edge, matching whichever positioning the window
 -- itself uses so a centred window stays centred and a dragged one stays where it was left.
 function Window:_syncDragBar()
@@ -14834,7 +12481,6 @@ function Window:_syncDragBar()
     local below = self.size.Y.Offset / 2 + 15
     bar.Position = UDim2.new(position.X.Scale, position.X.Offset, position.Y.Scale, position.Y.Offset + below)
 end
-
 -- Pull a dragged window back on screen after a re-fit, the same way a drag clamps. A window
 -- parked near an edge would otherwise end up half off it when the viewport shrinks underneath.
 -- Where a position ends up once the current size has to fit on the current screen. Returns it
@@ -14848,7 +12494,6 @@ function Window:_clampedPosition(position: UDim2): UDim2
     if position.X.Scale ~= 0 or position.Y.Scale ~= 0 then
         return position
     end
-
     local screen = self.screenGui.AbsoluteSize
     local halfX, halfY = self.size.X.Offset / 2, self.size.Y.Offset / 2
     local margin = 8
@@ -14860,11 +12505,9 @@ function Window:_clampedPosition(position: UDim2): UDim2
     end
     return UDim2.fromOffset(x, y)
 end
-
 function Window:_clampToScreen()
     self.main.Position = self:_clampedPosition(self.main.Position)
 end
-
 -- Take the size the current screen calls for. Only a live window is resized on the spot;
 -- hidden, minimised or mid-animation ones just bank the size and pick it up on their next
 -- show, so a rotation cant yank a collapsed pill back open.
@@ -14872,32 +12515,26 @@ function Window:_applyWindowSize()
     if self.unloaded then
         return
     end
-
     local size = fitWindowSize(self.layout.mode, self._customSize)
     local changed = size ~= self.size
     self.size = size
-
     -- the rail is sized off main, so setting it now is right whether main resizes on the spot
     -- below or grows into the banked size on its next show
     self:_applyRailWidth()
-
     -- a window mid-animation is already tweening toward the old size, so bank the change and
     -- let the reconcile apply it once the tween is done rather than fighting it
     if self.hidden or self.minimised or self.animating or self._revealing then
         self._pendingResize = self._pendingResize or changed
         return
     end
-
     if not changed and not self._pendingResize then
         return
     end
     self._pendingResize = false
-
     self.main.Size = size
     self:_clampToScreen()
     self:_syncDragBar()
 end
-
 -- The rail keeps its labels while there's width to spare and drops to icons when there isn't,
 -- so the content card never pays for them. No-op outside the sidebar layout.
 function Window:_applyRailWidth()
@@ -14906,14 +12543,12 @@ function Window:_applyRailWidth()
     end
     sidebar.applyWidth(self, layouts.railWidthFor(self.layout, self.size.X.Offset))
 end
-
 -- Follow the screen. The property signal is the fast path, but CurrentCamera gets swapped
 -- (respawn, or a game replacing it) and a listener bound to the old camera dies silently, so
 -- rebind on the swap and keep a slow reconcile behind it as the backstop.
 function Window:_watchViewport()
     local cameraConnection: RBXScriptConnection? = nil
     local pending = false
-
     local function request()
         -- a rotation fires a burst of intermediate sizes, so settle on the last one
         if pending then
@@ -14925,7 +12560,6 @@ function Window:_watchViewport()
             self:_applyWindowSize()
         end)
     end
-
     local function bind()
         if cameraConnection then
             self:Disconnect(cameraConnection)
@@ -14937,10 +12571,8 @@ function Window:_watchViewport()
         end
         request()
     end
-
     self:Connect(variables.workspace:GetPropertyChangedSignal("CurrentCamera"), bind)
     bind()
-
     -- Backstop for anything the signals miss. Heartbeat rather than a wait loop so it rides the
     -- normal connection cleanup and cant spin if the scheduler hands back a wait that never yields.
     local sinceReconcile = 0
@@ -14953,7 +12585,6 @@ function Window:_watchViewport()
         self:_applyWindowSize()
     end)
 end
-
 function Window:_bindKeybind()
     self:Connect(variables.userInputService.InputBegan, function(input, processed)
         if processed or self._recordingKeybind then
@@ -14965,16 +12596,13 @@ function Window:_bindKeybind()
         end
     end)
 end
-
 function Window:_bindMouseOverride()
     local uis = variables.userInputService
-
     -- never under secure mode: a game watching MouseBehavior sees it snap back every time it
     -- locks the mouse, which gives the menu away
     local function active()
         return self.settings.mouseOverride and not variables.secureMode and not self.hidden and not self.minimised
     end
-
     local function free()
         if not active() then
             return
@@ -14991,12 +12619,10 @@ function Window:_bindMouseOverride()
             uis.MouseIconEnabled = true
         end
     end
-
     -- react to the game re-locking instead of racing it each frame. it sets LockCenter, we set
     -- it back, so we always get the last word. same deal if it hides the mouse icon.
     self:Connect(uis:GetPropertyChangedSignal("MouseBehavior"), free)
     self:Connect(uis:GetPropertyChangedSignal("MouseIconEnabled"), free)
-
     -- right-release doesnt always flip MouseBehavior back (so the signals above wouldnt fire),
     -- so re-free explicitly once the pan ends
     self:Connect(uis.InputEnded, function(input)
@@ -15004,11 +12630,9 @@ function Window:_bindMouseOverride()
             free()
         end
     end)
-
     -- Show calls this on open to free the cursor immediately (the signals above only fire on change)
     self._freeMouse = free
 end
-
 -- Grabbing the topbar drags the whole window too, its own separate handle from the bar
 -- underneath - tracks the cursor 1:1 with no lag, unlike the bars own deliberate smoothing, and
 -- the bar just glues to wherever main currently is each frame so it never drifts off on its own
@@ -15016,18 +12640,15 @@ function Window:_bindTopbarDrag()
     local uis = variables.userInputService
     local dragging = false
     local relative = Vector2.zero
-
     -- main.Position lives in a space shifted from AbsolutePosition by the gui inset, even
     -- though the ScreenGui ignores it - add it back or the window jumps on the first move
     local offset = Vector2.zero
     if self.screenGui and self.screenGui.IgnoreGuiInset then
         offset = variables.guiService:GetGuiInset()
     end
-
     local function getTarget()
         local position = uis:GetMouseLocation() + relative + offset
         local x, y = position.X, position.Y
-
         if self.settings and self.settings.keepOnScreen then
             local size = self.main.AbsoluteSize
             local screen = self.screenGui.AbsoluteSize
@@ -15036,10 +12657,8 @@ function Window:_bindTopbarDrag()
             x = math.clamp(x, halfX + margin, math.max(halfX + margin, screen.X - halfX - margin))
             y = math.clamp(y, halfY + margin, math.max(halfY + margin, screen.Y - halfY - margin))
         end
-
         return UDim2.fromOffset(x, y)
     end
-
     -- Global ZIndexBehavior still delivers InputBegan to an Active ancestor even when a child
     -- button covers that exact pixel, so checking the event alone isnt enough - a press over the
     -- tabs or the actions has to be rejected by where it actually landed, not just left to bubble
@@ -15052,62 +12671,49 @@ function Window:_bindTopbarDrag()
         end
         return false
     end
-
     self:Connect(self.topbar.InputBegan, function(input, processed)
         if processed then
             return
         end
-
         local inputType = input.UserInputType.Name
         if inputType ~= "MouseButton1" and inputType ~= "Touch" then
             return
         end
-
         if overInteractiveChild(input.Position.X, input.Position.Y) then
             return
         end
-
         -- a grab started mid-reveal would fight the tween thats still moving the window
         if not self:_interactive() then
             return
         end
-
         dragging = true
-
         if self.screenGui and self.screenGui.IgnoreGuiInset then
             offset = variables.guiService:GetGuiInset()
         end
-
         relative = self.main.AbsolutePosition + self.main.AbsoluteSize * self.main.AnchorPoint - uis:GetMouseLocation()
     end)
-
     self:Connect(uis.InputEnded, function(input)
         local inputType = input.UserInputType.Name
         if inputType == "MouseButton1" or inputType == "Touch" then
             dragging = false
         end
     end)
-
     -- alt-tabbing with the button still down never delivers InputEnded, so without this the
     -- grab stays armed and the window snaps to the cursor the moment youre back
     self:Connect(uis.WindowFocusReleased, function()
         dragging = false
     end)
-
     self:Connect(variables.runService.RenderStepped, function()
         if not dragging then
             return
         end
-
         -- hidden or mid-animation means the grab went stale under us, so drop it here rather
         -- than let it wake up later and yank the window to wherever the cursor drifted
         if not self:_interactive() then
             dragging = false
             return
         end
-
         self.main.Position = getTarget()
-
         if self.drag and self.drag.drag then
             local mainPosition = self.main.Position
             self.drag.drag.Position = UDim2.new(
@@ -15119,10 +12725,8 @@ function Window:_bindTopbarDrag()
         end
     end)
 end
-
 function Window:_buildSettingsUI()
     self.rfSettings:CreateSection({ name = "General" })
-
     self.rfSettings:CreateKeybind({
         name = "Toggle Keybind",
         icon = constants.icons.search,
@@ -15133,7 +12737,6 @@ function Window:_buildSettingsUI()
             self:SaveSettings()
         end,
     })
-
     local mouseOverrideToggle = self.rfSettings:CreateToggle({
         name = "Unlock cursor while open",
         description = "Unlocks the cursor while the menu is open so you can configure in FPS games that lock it.",
@@ -15148,7 +12751,6 @@ function Window:_buildSettingsUI()
     if variables.secureMode then
         mouseOverrideToggle:Lock("Off in secure mode, since a game can see the cursor being unlocked.")
     end
-
     self.rfSettings:CreateToggle({
         name = "Welcome toast",
         description = "Shows a 'Signed in as' toast the first time you open the menu on a new account.",
@@ -15158,7 +12760,6 @@ function Window:_buildSettingsUI()
             self:SaveSettings()
         end,
     })
-
     self.rfSettings:CreateToggle({
         name = "Haptics",
         description = "A subtle tap as you interact, on devices that support haptics.",
@@ -15169,7 +12770,6 @@ function Window:_buildSettingsUI()
             self:SaveSettings()
         end,
     })
-
     self.rfSettings:CreateToggle({
         name = "Usage analytics",
         description = "Sends anonymous counts of which parts of this window are used, so it can be "
@@ -15184,9 +12784,7 @@ function Window:_buildSettingsUI()
             self:SaveSettings()
         end,
     })
-
     self.rfSettings:CreateSection({ name = "Window" })
-
     self.rfSettings:CreateToggle({
         name = "Reduced motion",
         description = "Skips window, tab and section animations.",
@@ -15197,7 +12795,6 @@ function Window:_buildSettingsUI()
             self:SaveSettings()
         end,
     })
-
     -- only the sidebar layout has somewhere to put a profile, so only it offers the switch
     if self.layout.mode == "sidebar" and self.profile then
         self.rfSettings:CreateToggle({
@@ -15211,7 +12808,6 @@ function Window:_buildSettingsUI()
             end,
         })
     end
-
     self.rfSettings:CreateToggle({
         name = "Keep window on screen",
         description = "Stops the window being dragged off the edge of the screen and lost.",
@@ -15221,7 +12817,6 @@ function Window:_buildSettingsUI()
             self:SaveSettings()
         end,
     })
-
     self.rfSettings:CreateButton({
         name = "Reset Window Position",
         callback = function()
@@ -15237,15 +12832,12 @@ function Window:_buildSettingsUI()
             )
         end,
     })
-
     -- Configurations: save the current setup under a name and switch between saved ones.
     -- Only shown once the developer opts into config saving.
     if next(self.configuration) ~= nil then
         self.rfSettings:CreateSection({ name = "Configurations" })
-
         local selected = self:ListConfigs()[1]
         local configDropdown, nameInput
-
         local function refreshConfigs()
             local names = self:ListConfigs()
             configDropdown:Refresh(names)
@@ -15256,7 +12848,6 @@ function Window:_buildSettingsUI()
                 configDropdown:Set(selected, true)
             end
         end
-
         configDropdown = self.rfSettings:CreateDropdown({
             name = "Saved Configurations",
             icon = constants.icons.config,
@@ -15267,16 +12858,13 @@ function Window:_buildSettingsUI()
                 selected = value
             end,
         })
-
         nameInput = self.rfSettings:CreateInput({
             name = "Configuration Name",
             description = "Name a new configuration, or leave blank to overwrite the selected one.",
             placeholder = "e.g. PvP Loadout",
             clearOnFocus = false,
         })
-
         local actions = self.rfSettings:CreateGroup()
-
         actions:CreateButton({
             name = "Save",
             icon = constants.icons.config,
@@ -15326,7 +12914,6 @@ function Window:_buildSettingsUI()
                 })
             end,
         })
-
         actions:CreateButton({
             name = "Load",
             callback = function()
@@ -15347,7 +12934,6 @@ function Window:_buildSettingsUI()
                 end
             end,
         })
-
         actions:CreateButton({
             name = "Delete",
             callback = function()
@@ -15365,7 +12951,6 @@ function Window:_buildSettingsUI()
             end,
         })
     end
-
     self.rfSettings:CreateButton({
         name = "Reset to defaults",
         callback = function()
@@ -15397,7 +12982,6 @@ function Window:_buildSettingsUI()
         end,
     })
 end
-
 -- The line under the player's name in the sidebar's profile block ("Premium", a rank, a tier).
 -- Pass nil or "" to drop it and leave the name on its own. No-op in the top-tab layout, which
 -- has no profile block to put it in.
@@ -15405,7 +12989,6 @@ function Window:SetProfile(text)
     self.profileText = text
     sidebar.setSubtitle(self, text)
 end
-
 -- Live subtitle update in the topbar (creates the label lazily if none existed).
 function Window:SetSubtitle(text)
     local str = if text ~= nil then tostring(text) else ""
@@ -15427,7 +13010,6 @@ function Window:SetSubtitle(text)
         self.subtitle.Visible = str ~= ""
     end
 end
-
 -- Adjust translucent window background opacity live (0 = solid, 0.45 = glassy).
 function Window:SetOpacity(transparency)
     local t = math.clamp(tonumber(transparency) or 0, 0, 0.5)
@@ -15436,7 +13018,6 @@ function Window:SetOpacity(transparency)
         self.main.BackgroundTransparency = t
     end
 end
-
 -- Programmatically resize the window (clamped to viewport & minimum floor).
 function Window:SetSize(width, height)
     if self.unloaded then
@@ -15445,7 +13026,6 @@ function Window:SetSize(width, height)
     self._customSize = Vector2.new(tonumber(width) or self.size.X.Offset, tonumber(height) or self.size.Y.Offset)
     self:_applyWindowSize()
 end
-
 function Window:ResetSize()
     if self.unloaded then
         return
@@ -15453,7 +13033,6 @@ function Window:ResetSize()
     self._customSize = nil
     self:_applyWindowSize()
 end
-
 -- Subtle bottom-right drag-resize grip (double-click resets to default size).
 function Window:_buildResizeGrip()
     local grip = self:Create("TextButton", {
@@ -15468,7 +13047,6 @@ function Window:_buildResizeGrip()
         Parent = self.main,
     })
     self.resizeGrip = grip
-
     -- Minimal 3-dot diagonal corner visual
     local bars = {
         { x = -5, y = -5, w = 2, h = 2 },
@@ -15493,19 +13071,16 @@ function Window:_buildResizeGrip()
         self:Create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = d })
         table.insert(dots, d)
     end
-
     local uis = variables.userInputService
     local resizing = false
     local startMouse = Vector2.zero
     local startSize = Vector2.zero
     local lastClick = 0
-
     local function setDots(t)
         for _, d in ipairs(dots) do
             d.BackgroundTransparency = t
         end
     end
-
     self:Connect(grip.MouseEnter, function()
         if not self.hidden and not self.minimised then
             setDots(0.25)
@@ -15516,7 +13091,6 @@ function Window:_buildResizeGrip()
             setDots(0.72)
         end
     end)
-
     self:Connect(grip.InputBegan, function(input)
         if self.hidden or self.minimised or self.animating then
             return
@@ -15537,7 +13111,6 @@ function Window:_buildResizeGrip()
         startSize = Vector2.new(self.main.AbsoluteSize.X, self.main.AbsoluteSize.Y)
         setDots(0.1)
     end)
-
     self:Connect(uis.InputEnded, function(input)
         local ut = input.UserInputType
         if (ut == Enum.UserInputType.MouseButton1 or ut == Enum.UserInputType.Touch) and resizing then
@@ -15545,14 +13118,12 @@ function Window:_buildResizeGrip()
             setDots(0.72)
         end
     end)
-
     self:Connect(uis.WindowFocusReleased, function()
         if resizing then
             resizing = false
             setDots(0.72)
         end
     end)
-
     self:Connect(variables.runService.RenderStepped, function()
         if not resizing then
             return
@@ -15577,24 +13148,20 @@ function Window:_buildResizeGrip()
         end
     end)
 end
-
 function Window:SaveSettings()
     return persistence.saveSettings(self)
 end
-
 function Window:_applyMotion()
     if self.elementsLayout then
         self.elementsLayout.Animated = not self.settings.reducedMotion
     end
     self:_syncLiveAnimation()
 end
-
 function Window:LoadSettings()
     local loaded = persistence.loadSettings(self)
     self:_applyMotion()
     return loaded
 end
-
 -- Round a shape's corners to the theme's radius. `corners` names the ones that take it and
 -- squares the rest; omit it and the whole shape is rounded, which is the single themed radius
 -- the top layout has always used.
@@ -15604,7 +13171,6 @@ function Window:_roundCorners(parent, corners)
             Parent = parent,
         }, { CornerRadius = "CornerRoundness" })
     end
-
     local properties = { Parent = parent }
     local themed = {}
     for _, name in cornerNames do
@@ -15614,10 +13180,8 @@ function Window:_roundCorners(parent, corners)
         properties[name] = nil -- the theme sets this one, so dont square it first
         themed[name] = "CornerRoundness"
     end
-
     return self:Create("UICorner", properties, themed)
 end
-
 -- Lock or unlock one element. It dims, it stops taking input, and its callback wont fire (see
 -- _runGuarded). `reason` replaces the element's description while it's locked, so the UI can
 -- say why without covering the element up to do it.
@@ -15634,13 +13198,10 @@ function Window:_setElementLocked(element, locked, reason)
     if locked and element.recording then
         element:_stopRecording()
     end
-
     if not element.lockScrim then
         self:_buildLockScrim(element)
     end
-
     local info = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
     if locked then
         element.lockScrim.Visible = true
     end
@@ -15656,23 +13217,19 @@ function Window:_setElementLocked(element, locked, reason)
             end
         end)
     end
-
     -- say why in the description, and put the element's own back when it unlocks
     local descriptor = element.descriptor
     if not descriptor then
         return
     end
-
     local source = if locked then reason or "This element is locked." else descriptor.description
     self:_bindLocale(descriptor.titleLabel, "Text", source)
-
     variables.tweenService
         :Create(descriptor.titleLabel, info, {
             TextTransparency = if locked then lockedDescriptionTransparency else 0.7,
         })
         :Play()
 end
-
 -- The scrim: a sheet of the window's own colour over the element, dimming it. It carries
 -- nothing itself - it's the dimming and the description that say what's happened. It is an
 -- Active button, so it swallows anything aimed at the element underneath rather than leaving
@@ -15688,19 +13245,15 @@ function Window:_buildLockScrim(element)
         TextTransparency = 1,
         ZIndex = constants.zIndex.elementLock,
         Visible = false,
-
         -- no literal BackgroundColor3 here: Create applies the theme first and plain properties
         -- second, so setting it both ways would paint straight over the themed colour
         BackgroundTransparency = 1, -- In = lockScrimTransparency
-
         Parent = element.main,
     }, { BackgroundColor3 = { "WindowColor", firstColor } })
-
     self:Create("UICorner", {
         Parent = element.lockScrim,
     }, { CornerRadius = "ElementCornerRadius" })
 end
-
 -- Show or hide everything below the topbar in one go: the content area and the tab selector,
 -- whichever shape it is. Kept together so a collapse can never leave a rail floating over a pill.
 function Window:_setContentVisible(visible)
@@ -15713,7 +13266,6 @@ function Window:_setContentVisible(visible)
         self.sidebar.Visible = visible
     end
 end
-
 -- The window's own surfaces: shadow, rim, the fade over the content, and (sidebar) the content
 -- card and the profile chip. These come and go together every time the window opens or collapses.
 function Window:_fadeSurfaces(shown, fadeInfo)
@@ -15722,14 +13274,12 @@ function Window:_fadeSurfaces(shown, fadeInfo)
         [self.windowStroke] = { Transparency = if shown then 0.95 else 1 },
         [self.bottomFade] = { BackgroundTransparency = if shown then 0 else 1 },
     }
-
     if self.elementsStroke then
         targets[self.elements] = {
             BackgroundTransparency = if shown then self.layout.cardTransparency else 1,
         }
         targets[self.elementsStroke] = { Transparency = if shown then 0 else 1 }
     end
-
     for instance, properties in targets do
         if fadeInfo then
             variables.tweenService:Create(instance, fadeInfo, properties):Play()
@@ -15739,10 +13289,8 @@ function Window:_fadeSurfaces(shown, fadeInfo)
             end
         end
     end
-
     sidebar.setProfileShown(self, shown, fadeInfo)
 end
-
 -- Fade the open tab's elements out - the only ones actually on screen, since the page
 -- navigation keeps the other tabs' elements invisible. Shared by Hide and minimise.
 function Window:_fadeSelectedElementsOut()
@@ -15760,7 +13308,6 @@ function Window:_fadeSelectedElementsOut()
         end
     end
 end
-
 -- Reveal the open tab's elements with a quick top-to-bottom stagger, but only for the ones
 -- actually within the scroll viewport - whatever's scrolled off (above or below) just snaps in,
 -- since nobody's looking at it. So reopening a page scrolled halfway down animates from where
@@ -15776,7 +13323,6 @@ function Window:_revealElements(perElementDelay, budget)
             end
         end
     end
-
     local tab = self.selectedTab
     if not tab then
         return
@@ -15787,11 +13333,9 @@ function Window:_revealElements(perElementDelay, budget)
         end
         return
     end
-
     local page = tab.tabPage
     local viewTop = page.AbsolutePosition.Y
     local viewBottom = viewTop + page.AbsoluteWindowSize.Y
-
     local maxStaggered = math.floor(budget / perElementDelay)
     local staggered = 0
     for _, element in ipairs(tab.elements) do
@@ -15808,7 +13352,6 @@ function Window:_revealElements(perElementDelay, budget)
         end
     end
 end
-
 function Window:Show()
     -- idempotent: replaying the restore on a visible window teleports it to a stale position
     if self.animating or not self.hidden then
@@ -15820,7 +13363,6 @@ function Window:Show()
         self._sia:window(if self._siaShown then "restore" else "open")
     end
     self._siaShown = true
-
     -- autoLoad reflects the saved config once, on first open. Re-loading on every show would
     -- wipe any changes the user made and closed without saving. a load that throws must not
     -- strand animating=true, or the window could never open again.
@@ -15831,22 +13373,17 @@ function Window:Show()
             log.warn("Rayfield: Failed to load configuration - " .. tostring(err))
         end
     end
-
     self.hidden = false
     self.minimised = false
-
     -- a ChangeTheme landed while we were collapsed; apply it before anything fades back in
     if self._themeRefreshPending then
         self._themeRefreshPending = false
         self:_refreshElementThemes()
     end
-
     self.collapsedInteract.Visible = false -- first thing on click: stop it eating any more input
-
     if self._freeMouse then
         self._freeMouse()
     end
-
     if self.hasShownOnce then
         self:_quickRestore()
     else
@@ -15854,18 +13391,15 @@ function Window:Show()
         self:_firstShow()
     end
 end
-
 function Window:_quickRestore()
     -- the screen can have changed while we were hidden, so where it sat may no longer fit
     local target = self:_clampedPosition(self._restorePosition or UDim2.new(0.5, 0, 0.5, 0))
     self._restorePosition = target
-
     local growInfo = TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut)
     local cornerInfo = TweenInfo.new(0.35, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut)
     local fadeInfo = if self.settings.reducedMotion
         then nil
         else TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
     -- Phase 1: nothing but the pill morphing back into the window frame. The collapsed face
     -- fades off, main grows + un-rounds. No chrome, no content - so you never see the topbar,
     -- tabs or bottom fade floating over a frame that isn't a window yet.
@@ -15880,22 +13414,18 @@ function Window:_quickRestore()
         if self.hidden or self.unloaded then
             return
         end
-
         -- The restored frame has cleared the pill's slot. Its own completion is the single
         -- clock for moving the toast stack back, regardless of how this motion is implemented.
         self._collapsedShown = false
         setTopToastPosition(self, true)
     end)
     self:_transition(self.windowCorner, cornerInfo, { CornerRadius = self.theme.CornerRoundness })
-
     -- Phase 2: once the frame actually reads as a window, fade its chrome in and stagger the
     -- open tab's elements. Other tabs snap ready off-screen - nobody's looking, so no animation.
     self:_afterMotion(0.22, function()
         self.topbar.Visible = true
         self:_setContentVisible(true)
-
         self:_fadeSurfaces(true, fadeInfo)
-
         if self.topbarIcon then
             self:_transition(self.topbarIcon, fadeInfo, { ImageTransparency = 0 })
         end
@@ -15905,23 +13435,19 @@ function Window:_quickRestore()
         if self.subtitle then
             self:_transition(self.subtitle, fadeInfo, { TextTransparency = 0.7 })
         end
-
         for _, action in ipairs(self.actionContainer:GetChildren()) do
             if action:IsA("Frame") then
                 self:_transition(action.ImageLabel, fadeInfo, { ImageTransparency = 0.6 })
             end
         end
-
         -- if we were hidden with the settings page open, bring its cog back lit (its open
         -- state) rather than the default resting brightness the loop above just set
         if self.settingsAction and self.selectedTab == self.rfSettings then
             self:_transition(self.settingsAction.iconLabel, fadeInfo, { ImageTransparency = 0.2 })
         end
-
         for _, tag in self.tags do
             tag:_setShown(true, fadeInfo)
         end
-
         for _, tab in pairs(self.tabs) do
             if not tab.neglectSelector and tab.topbarItem then
                 tab.topbarItem.Visible = true
@@ -15930,10 +13456,8 @@ function Window:_quickRestore()
         end
         self:_setTabSectionsVisible(true)
         self:_setTabSectionsShown(true, fadeInfo)
-
         self:_revealElements(0.035, 0.4)
     end)
-
     -- Drag handle grows in with the chrome, same width sweep it uses on first reveal. Position
     -- is recalculated against the full restored size - if the window was minimised (a shorter
     -- bar-hang offset) before hiding, it would otherwise reappear at the old, wrong height.
@@ -15949,13 +13473,11 @@ function Window:_quickRestore()
             { Size = UDim2.fromOffset(100, 4), BackgroundTransparency = 0.7 }
         )
     end)
-
     self:_afterMotion(0.6, function()
         self.animating = false
         self._revealing = false
     end)
 end
-
 function Window:_firstShow()
     if self.settings.reducedMotion then
         self.main.Visible = true
@@ -15964,7 +13486,6 @@ function Window:_firstShow()
     else
         self:_introAnimation()
     end
-
     -- Welcome the user once if this is a new/changed account on this device (unless they've
     -- turned it off in settings). Just a toast now - the profile chip is a toast like any other.
     local localPlayer = variables.localPlayer
@@ -15978,11 +13499,9 @@ function Window:_firstShow()
         })
     end
 end
-
 function Window:_introAnimation()
     -- Intro animation
     self:_setContentVisible(true)
-
     self.drag.drag.Visible = false
     self.main.Visible = true
     variables.tweenService
@@ -15995,7 +13514,6 @@ function Window:_introAnimation()
     task.wait(0.85) -- let the frame actually read as a window before anything shows on top of it
     self:_fadeSurfaces(true, TweenInfo.new(0.6, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
     task.wait(0.3)
-
     if self.icon then
         variables.tweenService
             :Create(
@@ -16024,7 +13542,6 @@ function Window:_introAnimation()
             )
             :Play()
     end
-
     for _, action in ipairs(self.actionContainer:GetChildren()) do
         if action:IsA("Frame") then
             task.wait(0.02)
@@ -16037,30 +13554,24 @@ function Window:_introAnimation()
                 :Play()
         end
     end
-
     for _, tag in self.tags do
         tag:_setShown(true, TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
     end
-
     task.wait(0.2)
-
     -- Stagger the selector in, but on a budget: past a handful of tabs the rest arrive
     -- together rather than making a long list crawl in one at a time.
     task.spawn(function()
         local info = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
         -- headings arrive together, ahead of the stagger: a row shouldn't land under a
         -- heading that hasn't turned up yet
         self:_setTabSectionsVisible(true)
         self:_setTabSectionsShown(true, info)
-
         local staggered = 0
         for _, tab in pairs(self.tabs) do
             if not tab.neglectSelector then
                 tab.topbarItem.Visible = true
                 tab:_applyVisual(if self.selectedTab == tab then "selected" else "unselected", info)
                 tab:_spinGradients()
-
                 staggered += 1
                 if staggered <= maxStaggeredTabs then
                     task.wait(tabStagger)
@@ -16068,11 +13579,8 @@ function Window:_introAnimation()
             end
         end
     end)
-
     self:_revealElements(0.03, 2)
-
     task.wait(1)
-
     -- the fit can change between construction and now (a late camera banks a new size), so
     -- re-derive the bar's spot rather than trusting the construction-time position
     self:_syncDragBar()
@@ -16091,15 +13599,12 @@ function Window:_introAnimation()
             { Size = UDim2.fromOffset(100, 4) }
         )
         :Play()
-
     self.animating = false
     self._revealing = false
 end
-
 function Window:GetPath()
     return persistence.getPath(self)
 end
-
 -- name saves to a specific config; omit it to save the default file.
 function Window:Save(name)
     if name ~= nil and (type(name) ~= "string" or name == "") then
@@ -16107,7 +13612,6 @@ function Window:Save(name)
     end
     return persistence.save(self, name)
 end
-
 -- name loads a specific config; omit it to load the default file.
 function Window:Load(name)
     if name ~= nil and (type(name) ~= "string" or name == "") then
@@ -16115,7 +13619,6 @@ function Window:Load(name)
     end
     return persistence.load(self, name)
 end
-
 -- Load a named config and make it the live state autoLoad restores next session. Loading only
 -- applies to the running UI; writing it back to the default file is what carries it across
 -- sessions, so the config manager can pick a config once and have it stick.
@@ -16134,7 +13637,6 @@ function Window:_applyNamedConfig(name)
     end
     return true
 end
-
 -- Capture the current controls first. A change callback can remove a sibling or
 -- create new elements. Never reset the library's own preferences or presets.
 local function collectDefaults(host, controls)
@@ -16146,7 +13648,6 @@ local function collectDefaults(host, controls)
         end
     end
 end
-
 local function restoreDefault(control)
     if control.collapsible then
         control:SetCollapsed(control._defaultCollapsed)
@@ -16154,7 +13655,6 @@ local function restoreDefault(control)
         control:Reset()
     end
 end
-
 function Window:ResetDefaults()
     if self.unloaded or self._loading then
         return false, "busy"
@@ -16165,7 +13665,6 @@ function Window:ResetDefaults()
             collectDefaults(tab, controls)
         end
     end
-
     local complete = true
     self._loading = true
     for _, control in controls do
@@ -16197,21 +13696,17 @@ function Window:ResetDefaults()
     end
     return true, nil
 end
-
 function Window:ListConfigs()
     return persistence.list(self)
 end
-
 function Window:DeleteConfig(name)
     return persistence.delete(self, name)
 end
-
 -- Read a flag's current value, or nil if nothing is registered under it.
 function Window:Get(flag)
     local control = self.controls[flag]
     return control and control.value
 end
-
 -- Set a flag's value, routing through the control so the UI updates and the callback fires.
 -- Returns false if no control is registered under the flag.
 function Window:Set(flag, value)
@@ -16222,13 +13717,11 @@ function Window:Set(flag, value)
     control:Set(value)
     return true
 end
-
 -- Move the page view only. Tab:Select owns the selection state and the pill.
 function Window:_jumpTo(page)
     if not page then
         return
     end
-
     local function showPageDirectly()
         for _, child in self.elements:GetChildren() do
             if child:IsA("ScrollingFrame") then
@@ -16237,13 +13730,11 @@ function Window:_jumpTo(page)
             end
         end
     end
-
     local layout = self.elementsLayout
     if not layout then
         showPageDirectly()
         return
     end
-
     local request = (self._pageRequest or 0) + 1
     self._pageRequest = request
     local function isPending()
@@ -16253,7 +13744,6 @@ function Window:_jumpTo(page)
             and self.elements.Visible
             and not self.hidden
     end
-
     local function pageIsInView()
         if layout.CurrentPage ~= page then
             return false
@@ -16262,22 +13752,18 @@ function Window:_jumpTo(page)
         local pageCenter = page.AbsolutePosition + page.AbsoluteSize / 2
         return (pageCenter - containerCenter).Magnitude <= 2
     end
-
     pcall(layout.JumpTo, layout, page)
     if not isPending() then
         return
     end
-
     task.delay(layout.TweenTime + 0.1, function()
         if not isPending() or pageIsInView() then
             return
         end
-
         local animated = layout.Animated
         layout.Animated = false
         pcall(layout.JumpTo, layout, page)
         layout.Animated = animated
-
         -- Let Roblox apply the unanimated layout before falling back for this window.
         task.delay(0.1, function()
             if not isPending() or pageIsInView() then
@@ -16289,7 +13775,6 @@ function Window:_jumpTo(page)
         end)
     end)
 end
-
 -- Go to a tab, by name or by the tab itself. Routes through Tab:Select so the selection,
 -- the pill and the page all agree; jumping the page alone would leave the wrong tab lit and
 -- the reveal animations pointed at the wrong elements.
@@ -16297,7 +13782,6 @@ function Window:Navigate(tab)
     if tab == nil then
         return
     end
-
     local target
     for _, candidate in self.tabs do
         -- by name, by the tab itself, or by the page instance a caller held onto
@@ -16306,17 +13790,14 @@ function Window:Navigate(tab)
             break
         end
     end
-
     if not target then
         return
     end
     target:Select()
 end
-
 function Window:Create(className, properties, themeProperties)
     assert(typeof(className) == "string", "Invalid argument #1 (string expected)")
     local instance = Instance.new(className)
-
     -- Themed properties apply first so animation start-states in `properties` (e.g. a hidden
     -- BackgroundTransparency = 1) still win at build; the theme value is the reveal target.
     if themeProperties and self.theme then
@@ -16325,10 +13806,8 @@ function Window:Create(className, properties, themeProperties)
                 if typeof(value) == "table" then value[2](self.theme[value[1]]) else self.theme[value]
             )
         end
-
         self.themeProperties[instance] = themeProperties
     end
-
     if properties then
         for property, value in properties do
             if locale.isToken(value) then
@@ -16338,17 +13817,14 @@ function Window:Create(className, properties, themeProperties)
             end
         end
     end
-
     table.insert(self.instances, instance)
     return instance
 end
-
 -- Bind instance[property] to a source string: set it to the active locale's form now and remember
 -- it so SetLocale can re-resolve in place without rebuilding anything. Mirrors how themeProperties
 -- lets ChangeTheme re-apply themed values later.
 function Window:_bindLocale(instance, property, source)
     instance[property] = locale.resolve(source)
-
     local entries = self.localeProperties[instance]
     if not entries then
         entries = {}
@@ -16356,7 +13832,6 @@ function Window:_bindLocale(instance, property, source)
     end
     entries[property] = source
 end
-
 -- Swap every localized label to `localeId` in place. Element values, slider readouts and other
 -- data aren't copy, so they're untouched. AutomaticSize reflows widths for us; the few manually
 -- measured labels (toasts) are transient enough not to need a re-measure.
@@ -16369,20 +13844,17 @@ function Window:SetLocale(localeId)
     end
     search.refresh(self)
 end
-
 -- Swap the dev translation hook (source, localeId) -> string?. Follow with SetLocale (or pass the
 -- same locale back) to re-resolve everything already on screen through the new hook.
 function Window:SetTranslator(translator)
     locale.translator = translator
 end
-
 -- Merge more translation tables in at runtime ({ [localeId] = { [source] = translated } }) and
 -- re-apply the active locale, so a language pack added after the UI is built lands immediately.
 function Window:RegisterTranslations(tables)
     locale.register(tables)
     self:SetLocale(locale.current)
 end
-
 -- Soft glow behind a GuiObject via a native UIShadow (no image). ZIndex -1 keeps it behind.
 -- `color` is a Color3 for a fixed glow, or a theme key (string) for a shadow that tracks the
 -- theme and re-tints on ChangeTheme - a ColorSequence key resolves to its first keypoint.
@@ -16391,10 +13863,8 @@ function Window:CreateGlow(parent, color, blur, transparency)
         BlurRadius = UDim.new(0, blur),
         Transparency = transparency,
         ZIndex = -1,
-
         Parent = parent,
     }
-
     if typeof(color) == "string" then
         return self:Create("UIShadow", properties, {
             Color = {
@@ -16405,11 +13875,9 @@ function Window:CreateGlow(parent, color, blur, transparency)
             },
         })
     end
-
     properties.Color = color
     return self:Create("UIShadow", properties)
 end
-
 -- Flash an element's inset box + glow to signal a set landed: green for a good set, red for a
 -- rejected one, then settle back to the box's idle look. green/red are our universal accents.
 -- The element supplies `box`, an optional `glow`, and its idle transparencies (_boxIdle/_glowIdle).
@@ -16424,7 +13892,6 @@ function Window:_flashResult(element, ok)
     local edge = ok and constants.accent.onStroke or self.theme.ErrorStrokeColor
     local inInfo = TweenInfo.new(0.1, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     local outInfo = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
     -- a quick coloured pulse: box fill tints (transparency untouched), edge + glow brighten
     variables.tweenService:Create(box, inInfo, { BackgroundColor3 = fill }):Play()
     if stroke then
@@ -16433,7 +13900,6 @@ function Window:_flashResult(element, ok)
     if glow then
         variables.tweenService:Create(glow, inInfo, { Color = edge, Transparency = 0.6 }):Play()
     end
-
     -- token so a quick re-set restarts the flash instead of an old revert cutting it short
     element._flashToken = (element._flashToken or 0) + 1
     local token = element._flashToken
@@ -16454,7 +13920,6 @@ function Window:_flashResult(element, ok)
         end
     end)
 end
-
 -- Additive white hover-brighten overlay filling an element (fill colour comes from the gradient).
 -- Tween its BackgroundTransparency 1 -> ~0.97 on hover.
 function Window:CreateHoverOverlay(parent)
@@ -16464,22 +13929,17 @@ function Window:CreateHoverOverlay(parent)
         Size = UDim2.fromScale(1, 1),
         BorderSizePixel = 0,
         ZIndex = 1,
-
         Parent = parent,
     })
-
     self:Create("UICorner", {
         Parent = overlay,
     }, { CornerRadius = "ElementCornerRadius" })
-
     return overlay
 end
-
 -- hover: brighten stroke + title (+ overlay). shared by button/toggle
 function Window:_wireElementHover(element)
     local info = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
     local theme = self.theme
-
     self:ConnectFor(element, element.main.MouseEnter, function()
         if not self:_interactive() then
             return -- window still revealing/hiding: dont light up mid-animation
@@ -16496,7 +13956,6 @@ function Window:_wireElementHover(element)
             variables.tweenService:Create(element.hoverOverlay, info, { BackgroundTransparency = 0.97 }):Play()
         end
     end)
-
     self:ConnectFor(element, element.main.MouseLeave, function()
         variables.tweenService
             :Create(
@@ -16511,7 +13970,6 @@ function Window:_wireElementHover(element)
         end
     end)
 end
-
 -- run a callback with the red error-flash on failure, debounced via element._errored so a
 -- slider firing every frame flashes once. shared by every interactive element. elements whose
 -- `main` is a transparent wrapper (the dropdown) set `flashTarget` to the frame to tint.
@@ -16526,7 +13984,6 @@ function Window:_runGuarded(element, fn, ...)
         self:_siaUsed(element, "dead")
         return
     end
-
     local args = table.pack(...)
     task.spawn(function()
         local ok, err = pcall(function()
@@ -16539,7 +13996,6 @@ function Window:_runGuarded(element, fn, ...)
             return
         end
         element._errored = true
-
         local flashFrame = element.flashTarget or element.main
         local previousColor = flashFrame.BackgroundColor3
         local quickOut = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -16551,14 +14007,11 @@ function Window:_runGuarded(element, fn, ...)
         if element.title then
             element.title.Text = locale.resolve("Error, log recorded in console.")
         end
-
         log.warn(
             `Rayfield encountered an error, with the callback for a {element.__type} component named '{element.name}':`
         )
         log.print(err)
-
         task.wait(1)
-
         if element.title then
             element.title.Text = locale.resolve(element.name)
         end
@@ -16579,27 +14032,21 @@ function Window:_runGuarded(element, fn, ...)
         element._errored = false
     end)
 end
-
 -- Standard element body: white base + gradient fill + rounded corner + flat stroke (hidden until shown).
 -- Returns the stroke; call after creating `main` with a white BackgroundColor3.
 function Window:StyleElementBody(main)
     self:Create("UIGradient", {
         Rotation = 270,
-
         Parent = main,
     }, { Color = "ElementGradient" })
-
     self:Create("UICorner", {
         Parent = main,
     }, { CornerRadius = "ElementCornerRadius" })
-
     return self:Create("UIStroke", {
         Transparency = 1,
-
         Parent = main,
     }, { Color = "ElementStroke", Transparency = "ElementStrokeTransparency" })
 end
-
 -- Shared scaffold for the compact button/toggle row: the white body + stroke, the fill flex
 -- so it shares the row width, and the click surface. Callers add their own padding + content
 -- into the returned interact, keeping the two elements identical where they should be.
@@ -16611,29 +14058,22 @@ function Window:_buildCompactRow(host, name, interactZIndex)
         ClipsDescendants = true, -- overflow guard
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
         BorderSizePixel = 0,
-
         BackgroundTransparency = 1, -- In = ElementTransparency
-
         Parent = host.tabPage,
     }, { BackgroundTransparency = "ElementTransparency" })
-
     local stroke = self:StyleElementBody(main)
-
     -- share the row width (grow + shrink)
     self:Create("UIFlexItem", {
         FlexMode = Enum.UIFlexMode.Fill,
         Parent = main,
     })
-
     -- main flows + fills the interact
     self:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalFlex = Enum.UIFlexAlignment.Fill,
-
         Parent = main,
     })
-
     -- clickable wrapper, doubles as the hover-brighten surface
     local interact = self:Create("TextButton", {
         Text = "",
@@ -16644,47 +14084,35 @@ function Window:_buildCompactRow(host, name, interactZIndex)
         BorderSizePixel = 0,
         TextTransparency = 1,
         ZIndex = interactZIndex or 1,
-
         Parent = main,
     })
-
     self:Create("UICorner", {
         Parent = interact,
     }, { CornerRadius = "ElementCornerRadius" })
-
     return main, stroke, interact
 end
-
 -- Like StyleElementBody but with a gradient stroke (subtle sheen) instead of a flat one.
 -- White stroke base tinted by the ElementStrokeGradient. Used by the dropdown's header +
 -- options cards. Returns the stroke.
 function Window:StyleElementPanel(frame)
     self:Create("UIGradient", {
         Rotation = 270,
-
         Parent = frame,
     }, { Color = "ElementGradient" })
-
     self:Create("UICorner", {
         Parent = frame,
     }, { CornerRadius = "ElementCornerRadius" })
-
     local stroke = self:Create("UIStroke", {
         Color = Color3.fromRGB(255, 255, 255),
         Transparency = 1, -- In = ElementStrokeTransparency
-
         Parent = frame,
     })
-
     self:Create("UIGradient", {
         Rotation = 270,
-
         Parent = stroke,
     }, { Color = "ElementStrokeGradient" })
-
     return stroke
 end
-
 -- Reveal a single instance: instantly set props when animate is false, else tween them with info.
 function Window:_reveal(instance, props, animate, info)
     if not instance then
@@ -16698,7 +14126,6 @@ function Window:_reveal(instance, props, animate, info)
         end
     end
 end
-
 -- Reveal the parts every non-Section element shares (fill/stroke/title/icon/descriptor).
 function Window:_revealCommon(element, animate)
     self:_reveal(element.stroke, { Transparency = self.theme.ElementStrokeTransparency }, animate)
@@ -16714,7 +14141,6 @@ function Window:_revealCommon(element, animate)
         self:_reveal(element.descriptor.titleLabel, { TextTransparency = transparency }, animate)
     end
 end
-
 -- The reverse of _revealCommon: fade the same shared parts back out to fully transparent.
 function Window:_hideCommon(element, animate)
     self:_reveal(element.stroke, { Transparency = 1 }, animate)
@@ -16727,7 +14153,6 @@ function Window:_hideCommon(element, animate)
         self:_reveal(element.descriptor.titleLabel, { TextTransparency = 1 }, animate)
     end
 end
-
 -- The rect main morphs into once collapsed: the same top-centre spot the old standalone
 -- restore pill used to sit at, translated into main's own centre-anchored space (main never
 -- changes AnchorPoint, so its Position always addresses its centre, not its top edge).
@@ -16745,26 +14170,22 @@ function Window:_collapsedRect()
     )
     return home, size
 end
-
 -- true only when the window is fully shown and idle. hover/press animations gate on this so
 -- nothing lights up mid show/hide/minimise reveal, while elements are still tweening in.
 function Window:_interactive()
     return not self.animating and not self.hidden
 end
-
 -- true when the window is up and not mid reveal or hide. action icons settle on this rather
 -- than _interactive: minimise animates too, but it never repaints the icons the way show and
 -- hide do, so an icon settling during it has nothing to fight and would otherwise stay lit.
 function Window:_settled()
     return not self.hidden and not self._revealing
 end
-
 function Window:Connect(signal, callback)
     local connection = signal:Connect(callback)
     table.insert(self.connections, connection)
     return connection
 end
-
 -- Like Connect, but also files the connection on the element that owns it, so Tab:Remove can
 -- tear an element's connections down instead of leaving them tracked until Unload. Every
 -- persistent element connection funnels through here.
@@ -16774,7 +14195,6 @@ function Window:ConnectFor(owner, signal, callback)
     table.insert(owner.connections, connection)
     return connection
 end
-
 -- Disconnect a connection from Window:Connect and drop it from the tracked list.
 -- Transient UI (dropdown popups, removed tabs) calls this so open/close churn doesnt
 -- pile up dead entries that only get cleared at Unload.
@@ -16788,7 +14208,6 @@ function Window:Disconnect(connection)
     end
     connection:Disconnect()
 end
-
 -- Destroy a subtree and forget every tracked instance inside it. Transient elements
 -- (notifications) use this instead of a bare Destroy so self.instances doesnt grow
 -- for the whole session.
@@ -16796,7 +14215,6 @@ function Window:DestroySubtree(root)
     if not root then
         return
     end
-
     local inSubtree = { [root] = true }
     for _, descendant in root:GetDescendants() do
         inSubtree[descendant] = true
@@ -16809,10 +14227,8 @@ function Window:DestroySubtree(root)
             self.localeProperties[instance] = nil
         end
     end
-
     root:Destroy()
 end
-
 -- Drop a batch of connections in one go. Disconnect does a linear scan and a shift per
 -- connection, which is fine for one and quadratic for a thousand; this filters each list once.
 -- `owner` is the element that also tracked them, if any.
@@ -16820,13 +14236,11 @@ function Window:DisconnectMany(owner, connections)
     if not connections or #connections == 0 then
         return
     end
-
     local dropping = {}
     for _, connection in connections do
         dropping[connection] = true
         connection:Disconnect()
     end
-
     local function filter(list)
         if not list then
             return
@@ -16843,13 +14257,11 @@ function Window:DisconnectMany(owner, connections)
             list[index] = nil
         end
     end
-
     filter(self.connections)
     if owner and owner ~= self then
         filter(owner.connections)
     end
 end
-
 -- DestroySubtree for a batch. One walk of the tracked instances for the whole set rather than
 -- one per subtree - tearing down a long list was otherwise re-walking every instance in the
 -- window for every row it dropped.
@@ -16857,7 +14269,6 @@ function Window:DestroySubtrees(roots)
     if not roots or #roots == 0 then
         return
     end
-
     local inSubtree = {}
     for _, root in roots do
         inSubtree[root] = true
@@ -16865,7 +14276,6 @@ function Window:DestroySubtrees(roots)
             inSubtree[descendant] = true
         end
     end
-
     local kept = 0
     for index = 1, #self.instances do
         local instance = self.instances[index]
@@ -16880,12 +14290,10 @@ function Window:DestroySubtrees(roots)
     for index = #self.instances, kept + 1, -1 do
         self.instances[index] = nil
     end
-
     for _, root in roots do
         root:Destroy()
     end
 end
-
 function Window:Unload()
     self.unloaded = true
     local lifecycle = require(script.Parent.element)
@@ -16909,7 +14317,6 @@ function Window:Unload()
     for i = #self.instances, 1, -1 do
         self.instances[i]:Destroy()
     end
-
     -- destroying isnt forgetting: a hub that loads and unloads repeatedly would keep the whole
     -- dead instance graph reachable through the handle it still holds. DestroySubtree already
     -- clears as it goes, so match it here.
@@ -16920,21 +14327,15 @@ function Window:Unload()
     table.clear(self.controls)
     table.clear(self.tabs)
 end
-
 return Window
-
-
 end
-
 __ensureNode("Rayfield/themes/amethyst")
 __factories["Rayfield/themes/amethyst"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Deep violet dark theme with a purple accent. Partial: overrides the violet tones + accent,
 -- inherits corners, fonts and toggle/field behaviour from default.
 return {
@@ -16943,7 +14344,6 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 22, 46)),
     }),
     ShadowColor = Color3.fromRGB(12, 6, 22),
-
     ElementStroke = Color3.fromRGB(54, 42, 74),
     ElementGradient = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 24, 48)),
@@ -16954,41 +14354,29 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(88, 72, 124)),
     }),
     ElementStrokeHover = Color3.fromRGB(84, 68, 118),
-
     TabBackground = ColorSequence.new(Color3.fromRGB(54, 42, 80), Color3.fromRGB(34, 26, 52)),
     TabStroke = ColorSequence.new(Color3.fromRGB(88, 70, 128), Color3.fromRGB(54, 42, 80)),
-
     SliderBackground = Color3.fromRGB(46, 36, 68),
     SliderBackgroundHover = Color3.fromRGB(60, 48, 90),
     SliderProgress = ColorSequence.new(Color3.fromRGB(170, 112, 248), Color3.fromRGB(138, 80, 224)),
-
     -- Violet accent for the active toggle, slider glow and popup primary button.
     AccentColor = Color3.fromRGB(168, 110, 246),
     AccentStroke = Color3.fromRGB(200, 154, 255),
-
     ToggleKnobOff = Color3.fromRGB(224, 214, 236), -- cool off-knob on the dark track
-
     StatBackground = Color3.fromRGB(24, 18, 38),
-
     DropdownHighlight = Color3.fromRGB(168, 110, 246),
-
     NeutralButton = Color3.fromRGB(46, 36, 68),
     NeutralButtonHover = Color3.fromRGB(60, 48, 90),
     NeutralButtonStroke = Color3.fromRGB(140, 116, 190),
 }
-
-
 end
-
 __ensureNode("Rayfield/themes/cobalt")
 __factories["Rayfield/themes/cobalt"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Deep cobalt dark theme with blue accents. A partial theme: it only overrides the colours that
 -- differ from default and inherits the rest (corners, fonts, toggle/field behaviour) from it.
 return {
@@ -16997,7 +14385,6 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 26, 50)),
     }),
     ShadowColor = Color3.fromRGB(6, 8, 20),
-
     ElementStroke = Color3.fromRGB(44, 52, 82),
     ElementGradient = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 32, 58)),
@@ -17008,43 +14395,30 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 82, 124)),
     }),
     ElementStrokeHover = Color3.fromRGB(64, 76, 116),
-
     TabBackground = ColorSequence.new(Color3.fromRGB(48, 58, 92), Color3.fromRGB(30, 38, 64)),
     TabStroke = ColorSequence.new(Color3.fromRGB(78, 92, 140), Color3.fromRGB(48, 58, 92)),
-
     SliderBackground = Color3.fromRGB(40, 48, 78),
     SliderBackgroundHover = Color3.fromRGB(54, 64, 100),
     SliderProgress = ColorSequence.new(Color3.fromRGB(64, 132, 248), Color3.fromRGB(42, 104, 224)),
-
     -- Blue accent for the active toggle, slider glow and popup primary button.
     AccentColor = Color3.fromRGB(48, 120, 240),
     AccentStroke = Color3.fromRGB(96, 164, 255),
-
     ToggleKnobOff = Color3.fromRGB(196, 206, 232), -- cool off-knob on the dark track
-
     StatBackground = Color3.fromRGB(20, 26, 48),
-
     DropdownHighlight = Color3.fromRGB(48, 120, 240),
-
     NeutralButton = Color3.fromRGB(40, 48, 78),
     NeutralButtonHover = Color3.fromRGB(54, 64, 100),
     NeutralButtonStroke = Color3.fromRGB(120, 138, 195), -- clearly lighter than the fill, reads at 0.85
 }
-
-
 end
-
 __ensureNode("Rayfield/themes/default")
 __factories["Rayfield/themes/default"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.Parent.utility.variables)
-
 return {
     CornerRoundness = UDim.new(0, 20),
     WindowColor = ColorSequence.new({
@@ -17052,7 +14426,6 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 25, 25)),
     }),
     ShadowColor = Color3.fromRGB(20, 20, 20),
-
     ElementStroke = Color3.fromRGB(35, 35, 35),
     -- Per-element fill gradient (applied over a white base)
     ElementGradient = ColorSequence.new({
@@ -17076,9 +14449,7 @@ return {
     TitleFont = variables.brandFont(Enum.FontWeight.SemiBold),
     Font = variables.brandFont(Enum.FontWeight.Medium),
     ContentColor = Color3.fromRGB(255, 255, 255),
-
     LiveAnimation = false, -- Subtly changes window gradient and shadow offset to make Rayfield feel more natural.
-
     DarkToggleOverlay = true,
     ElementTransparency = 0,
     ElementStrokeTransparency = 0,
@@ -17087,53 +14458,40 @@ return {
     ElementCornerRadius = UDim.new(0, 12),
     ElementTextHoverColor = Color3.fromRGB(255, 255, 255),
     TitlingColor = Color3.fromRGB(255, 255, 255),
-
     DropdownHighlight = Color3.fromRGB(255, 255, 255),
-
     -- Accent for the active toggle, slider glow and popup primary button.
     AccentColor = Color3.fromRGB(23, 153, 110),
     AccentStroke = Color3.fromRGB(32, 201, 144),
     AccentGlow = 0.4, -- shown transparency of the toggle's accent glow
-
     StatBackground = Color3.fromRGB(25, 25, 25),
     SliderHandle = Color3.fromRGB(255, 255, 255),
     PillCornerRadius = UDim.new(1, 0), -- tab pills + the collapsed icon
-
     -- Toggle switch: track colour + transparency, and the off-knob's colour + transparency.
     ToggleTrack = Color3.fromRGB(0, 0, 0),
     ToggleTrackTransparency = 0.9,
     ToggleKnobOff = Color3.fromRGB(255, 255, 255),
     ToggleKnobOffTransparency = 0.8,
-
     -- Inset fields (input, keybind box): fill, its transparency, and the soft glow behind them.
     FieldBackground = Color3.fromRGB(255, 255, 255),
     FieldTransparency = 0.9,
     FieldGlow = Color3.fromRGB(255, 255, 255),
-
     PlaceholderColor = Color3.fromRGB(178, 178, 178), -- input/search hint text
     SurfaceStroke = Color3.fromRGB(255, 255, 255), -- faint rim on window/field/toast/popup surfaces
-
     -- Popup neutral (secondary) button: rest, hover and edge.
     NeutralButton = Color3.fromRGB(38, 38, 38),
     NeutralButtonHover = Color3.fromRGB(54, 54, 54),
     NeutralButtonStroke = Color3.fromRGB(255, 255, 255),
-
     ErrorColor = Color3.fromRGB(185, 50, 50),
     ErrorStrokeColor = Color3.fromRGB(240, 75, 75),
 }
-
-
 end
-
 __ensureNode("Rayfield/themes/ember")
 __factories["Rayfield/themes/ember"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Warm charcoal dark theme with an amber accent. Partial: overrides the warm tones + accent,
 -- inherits corners, fonts and toggle/field behaviour from default.
 return {
@@ -17142,7 +14500,6 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(32, 27, 23)),
     }),
     ShadowColor = Color3.fromRGB(16, 12, 8),
-
     ElementStroke = Color3.fromRGB(54, 46, 40),
     ElementGradient = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 27, 23)),
@@ -17153,43 +14510,30 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(88, 76, 64)),
     }),
     ElementStrokeHover = Color3.fromRGB(84, 72, 60),
-
     TabBackground = ColorSequence.new(Color3.fromRGB(56, 47, 40), Color3.fromRGB(36, 30, 26)),
     TabStroke = ColorSequence.new(Color3.fromRGB(92, 78, 66), Color3.fromRGB(56, 47, 40)),
-
     SliderBackground = Color3.fromRGB(48, 40, 34),
     SliderBackgroundHover = Color3.fromRGB(62, 52, 44),
     SliderProgress = ColorSequence.new(Color3.fromRGB(244, 152, 44), Color3.fromRGB(220, 110, 24)),
-
     -- Amber accent for the active toggle, slider glow and popup primary button.
     AccentColor = Color3.fromRGB(240, 142, 40),
     AccentStroke = Color3.fromRGB(255, 182, 92),
-
     ToggleKnobOff = Color3.fromRGB(232, 224, 214), -- warm off-knob on the dark track
-
     StatBackground = Color3.fromRGB(26, 21, 18),
-
     DropdownHighlight = Color3.fromRGB(240, 142, 40),
-
     NeutralButton = Color3.fromRGB(48, 40, 34),
     NeutralButtonHover = Color3.fromRGB(64, 54, 46),
     NeutralButtonStroke = Color3.fromRGB(150, 128, 104),
 }
-
-
 end
-
 __ensureNode("Rayfield/themes/frost")
 __factories["Rayfield/themes/frost"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.Parent.utility.variables)
-
 -- Light theme: cool white surfaces, dark text and cyan accents.
 return {
     WindowColor = ColorSequence.new({
@@ -17198,9 +14542,7 @@ return {
     }),
     -- Soft cool shadow so the window lifts off a light background without a hard edge.
     ShadowColor = Color3.fromRGB(116, 124, 132),
-
     LiveAnimation = false,
-
     -- Opaque white elements read against the near-white window through a thin border, not a tint.
     ElementTransparency = 0,
     ElementStroke = Color3.fromRGB(218, 224, 228),
@@ -17210,63 +14552,48 @@ return {
     ElementStrokeHoverTransparency = 0,
     ElementStrokeHover = Color3.fromRGB(0, 176, 208), -- cyan edge on hover
     DarkToggleOverlay = false, -- no dark veil; the track colour carries the switch instead
-
     -- Dark label so it reads unselected on white and stays legible on the cyan selected pill.
     TabColor = Color3.fromRGB(38, 42, 46),
     TabBackground = ColorSequence.new(Color3.fromRGB(0, 176, 208), Color3.fromRGB(0, 150, 184)),
     TabStroke = ColorSequence.new(Color3.fromRGB(80, 206, 230), Color3.fromRGB(0, 160, 196)),
-
     SliderBackground = Color3.fromRGB(224, 230, 234),
     SliderBackgroundHover = Color3.fromRGB(212, 220, 224),
     SliderProgress = ColorSequence.new(Color3.fromRGB(0, 182, 214), Color3.fromRGB(0, 146, 182)),
     SliderStroke = Color3.fromRGB(200, 206, 210),
-
     -- Cyan accent for the toggle, slider glow and popup primary button.
     AccentColor = Color3.fromRGB(0, 176, 208),
     AccentStroke = Color3.fromRGB(96, 210, 232),
     AccentGlow = 0.85, -- subtle accent bloom on the toggle/slider
-
     StatBackground = Color3.fromRGB(255, 255, 255),
     SliderHandle = Color3.fromRGB(60, 66, 72), -- dark grip instead of a white blob
-
     -- Opaque grey track so the switch reads on white without the dark overlay; white off-knob.
     ToggleTrack = Color3.fromRGB(198, 204, 210),
     ToggleTrackTransparency = 0,
     ToggleKnobOffTransparency = 0.05,
-
     -- Visible grey inset fields with a soft grey shadow instead of an invisible white one.
     FieldBackground = Color3.fromRGB(224, 230, 234),
     FieldTransparency = 0,
     FieldGlow = Color3.fromRGB(148, 154, 160),
-
     PlaceholderColor = Color3.fromRGB(138, 144, 150),
     SurfaceStroke = Color3.fromRGB(204, 210, 214),
-
     -- Light secondary button (dark text via adaptive contrast) instead of a dark blob on white.
     NeutralButton = Color3.fromRGB(224, 230, 234),
     NeutralButtonHover = Color3.fromRGB(212, 220, 224),
     NeutralButtonStroke = Color3.fromRGB(242, 246, 248), -- lighter than the fill
-
     ActionColor = Color3.fromRGB(68, 74, 80), -- top-bar icons
     TitlingColor = Color3.fromRGB(26, 30, 34),
     TitleFont = variables.brandFont(Enum.FontWeight.SemiBold),
     Font = variables.brandFont(Enum.FontWeight.Medium),
     ContentColor = Color3.fromRGB(42, 46, 52),
     ElementTextHoverColor = Color3.fromRGB(18, 22, 26),
-
     DropdownHighlight = Color3.fromRGB(0, 176, 208),
-
     ErrorColor = Color3.fromRGB(200, 60, 55),
     ErrorStrokeColor = Color3.fromRGB(240, 80, 70),
 }
-
-
 end
-
 __ensureNode("Rayfield/themes/midnight")
 __factories["Rayfield/themes/midnight"] = function(script, require)
 --!strict
-
 -- Deep obsidian-indigo theme with electric cyan-indigo accents, tuned for high legibility
 -- over vibrant game worlds (Anime Pixel Legends).
 return {
@@ -17275,7 +14602,6 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 24, 46)),
     }),
     ShadowColor = Color3.fromRGB(4, 6, 16),
-
     ElementStroke = Color3.fromRGB(40, 52, 82),
     ElementGradient = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 28, 52)),
@@ -17286,38 +14612,28 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(72, 92, 142)),
     }),
     ElementStrokeHover = Color3.fromRGB(74, 118, 178),
-
     TabBackground = ColorSequence.new(Color3.fromRGB(42, 62, 104), Color3.fromRGB(26, 36, 66)),
     TabStroke = ColorSequence.new(Color3.fromRGB(82, 146, 232), Color3.fromRGB(50, 74, 128)),
-
     SliderBackground = Color3.fromRGB(34, 44, 72),
     SliderBackgroundHover = Color3.fromRGB(48, 62, 98),
     SliderProgress = ColorSequence.new(Color3.fromRGB(56, 189, 248), Color3.fromRGB(99, 102, 241)),
-
     AccentColor = Color3.fromRGB(56, 189, 248),
     AccentStroke = Color3.fromRGB(125, 211, 252),
-
     ToggleKnobOff = Color3.fromRGB(203, 213, 235),
     StatBackground = Color3.fromRGB(17, 23, 42),
     DropdownHighlight = Color3.fromRGB(56, 189, 248),
-
     NeutralButton = Color3.fromRGB(36, 46, 76),
     NeutralButtonHover = Color3.fromRGB(50, 64, 102),
     NeutralButtonStroke = Color3.fromRGB(118, 144, 202),
 }
-
-
 end
-
 __ensureNode("Rayfield/themes/rose")
 __factories["Rayfield/themes/rose"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Dark theme with a rose accent. Partial: overrides the warm-plum tones + pink accent, inherits
 -- corners, fonts and toggle/field behaviour from default.
 return {
@@ -17326,7 +14642,6 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 26, 31)),
     }),
     ShadowColor = Color3.fromRGB(18, 10, 14),
-
     ElementStroke = Color3.fromRGB(58, 44, 50),
     ElementGradient = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(34, 25, 29)),
@@ -17337,52 +14652,36 @@ return {
         ColorSequenceKeypoint.new(1, Color3.fromRGB(92, 70, 80)),
     }),
     ElementStrokeHover = Color3.fromRGB(88, 66, 74),
-
     TabBackground = ColorSequence.new(Color3.fromRGB(62, 46, 53), Color3.fromRGB(38, 29, 33)),
     TabStroke = ColorSequence.new(Color3.fromRGB(102, 78, 88), Color3.fromRGB(62, 46, 53)),
-
     SliderBackground = Color3.fromRGB(50, 38, 44),
     SliderBackgroundHover = Color3.fromRGB(64, 50, 56),
     SliderProgress = ColorSequence.new(Color3.fromRGB(244, 88, 140), Color3.fromRGB(220, 60, 116)),
-
     -- Rose accent for the active toggle, slider glow and popup primary button.
     AccentColor = Color3.fromRGB(240, 82, 138),
     AccentStroke = Color3.fromRGB(255, 134, 178),
-
     ToggleKnobOff = Color3.fromRGB(236, 220, 226), -- warm off-knob on the dark track
-
     StatBackground = Color3.fromRGB(28, 20, 24),
-
     DropdownHighlight = Color3.fromRGB(240, 82, 138),
-
     NeutralButton = Color3.fromRGB(50, 38, 44),
     NeutralButtonHover = Color3.fromRGB(64, 50, 56),
     NeutralButtonStroke = Color3.fromRGB(170, 122, 140),
 }
-
-
 end
-
 __ensureNode("Rayfield/utility/HapticEngine")
 __factories["Rayfield/utility/HapticEngine"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Haptic feedback. A thin wrapper over HapticEffect that buzzes the player's device
 -- (phone, gamepad, VR controller) on two interactions: a press and a notification. We map
 -- them to the presets that feel best in practice - the softer UIHover tick for a press, the
 -- crisper UIClick for a notification. No-ops on devices without haptics, off from settings.
-
 local variables = require(script.Parent.variables)
-
 local hapticEngine = {}
-
 hapticEngine.enabled = false -- off by default; the settings toggle flips it (see setEnabled)
-
 -- Resolve the presets once. HapticEffect (and its enum) only exist on newer clients, so
 -- everything below is gated on this: on an old client `types` stays empty and every call
 -- is a no-op. pcall guards the enum lookup too, since indexing a missing value would throw.
@@ -17390,7 +14689,6 @@ type HapticTypes = {
     click: Enum.HapticEffectType?,
     notify: Enum.HapticEffectType?,
 }
-
 local types: HapticTypes = {}
 local supported, resolvedTypes = pcall(function()
     Instance.new("HapticEffect"):Destroy() -- probe: errors on clients without the class
@@ -17402,7 +14700,6 @@ end)
 if supported then
     types = resolvedTypes
 end
-
 -- One reusable effect per preset, made on first use and kept parented for the session.
 --
 -- These live with the interface, not in the Workspace the docs examples use. Workspace is
@@ -17411,13 +14708,11 @@ end
 -- a random name. An effect only needs *a* parent to play, not a world one.
 local effects: { [Enum.HapticEffectType]: Instance } = {}
 local container: Instance? = nil
-
 -- Where new effects get parented. The window hands us its ScreenGui; until then (or after it
 -- goes away) fall back to the container every Rayfield gui lives in.
 function hapticEngine.setContainer(target: Instance?)
     container = target
 end
-
 -- Let go of a gui thats being torn down, without stamping on a container another window may
 -- have set since. Passing nil clears whatever is held.
 function hapticEngine.releaseContainer(target: Instance?)
@@ -17425,14 +14720,12 @@ function hapticEngine.releaseContainer(target: Instance?)
         container = nil
     end
 end
-
 local function containerFor(): Instance
     if container and container.Parent then
         return container
     end
     return variables.guiContainer
 end
-
 local function effectFor(hapticType: Enum.HapticEffectType): Instance?
     local effect = effects[hapticType]
     -- recreate if it was never made, or got destroyed out from under us (Parent goes nil)
@@ -17455,7 +14748,6 @@ local function effectFor(hapticType: Enum.HapticEffectType): Instance?
     effects[hapticType] = made
     return made
 end
-
 local function play(hapticType: Enum.HapticEffectType?)
     if not hapticType or not hapticEngine.enabled then
         return
@@ -17466,17 +14758,14 @@ local function play(hapticType: Enum.HapticEffectType?)
         pcall(hapticEffect.Play, effect)
     end
 end
-
 -- tap for a button, switch, tab or any discrete press
 function hapticEngine.click()
     play(types.click)
 end
-
 -- attention buzz for a notification, toast or popup
 function hapticEngine.notify()
     play(types.notify)
 end
-
 -- Global on/off for the settings toggle. Turning it off tears the pooled effects down so
 -- nothing lingers behind; they're remade lazily if it's turned back on.
 function hapticEngine.setEnabled(state: boolean?)
@@ -17485,7 +14774,6 @@ function hapticEngine.setEnabled(state: boolean?)
         hapticEngine.teardown()
     end
 end
-
 -- Drop the pool without touching the enabled flag, so a window can clean up after itself
 -- without deciding haptics for anyone else.
 function hapticEngine.teardown()
@@ -17494,24 +14782,17 @@ function hapticEngine.teardown()
         effects[hapticType] = nil
     end
 end
-
 return hapticEngine
-
-
 end
-
 __ensureNode("Rayfield/utility/assetResolver")
 __factories["Rayfield/utility/assetResolver"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local network = require(script.Parent.network)
 local log = require(script.Parent.log)
-
 export type AssetId = number | string
 export type AssetDownloadUrl = string
 export type CacheKey = AssetId
@@ -17546,12 +14827,10 @@ export type AssetResolver = AssetResolverState & {
 rbxassetid://12187277209,
 rbxassetid://12187293441
 ]]
-
 -- bodies are whole pngs and ttfs, and every caller gates on isfile, so a cached body is only ever
 -- re-read inside a retry loop. keep the last few for that and evict the oldest, rather than pinning
 -- a session's worth of assets in memory for readers that never come back
 local contentCacheLimit = 8
-
 function assetResolver.new(useCache: boolean?, assetContentDownloadUrl: AssetDownloadUrl?): AssetResolver
     local contentCache: { [CacheKey]: string }? = if useCache then {} else nil
     local self = setmetatable(
@@ -17565,28 +14844,22 @@ function assetResolver.new(useCache: boolean?, assetContentDownloadUrl: AssetDow
     ) :: any
     return self
 end
-
 function assetResolver.resolve(_self: AssetResolver, value: unknown): ResolvedAsset?
     if type(value) == "number" then
         return value
     end
-
     if type(value) ~= "string" then
         return nil
     end
-
     if string.sub(value, 1, 11) == "rbxasset://" or string.sub(value, 1, 11) == "rbxthumb://" then
         return value
     end
-
     local id = tonumber(string.match(value, "^rbxassetid://(%d+)$"))
     if id then
         return id
     end
-
     return nil
 end
-
 -- executors disagree on response shape, so trust the body only when whatever status
 -- info the executor does give us says the request actually succeeded
 local function isGoodResponse(response: unknown): boolean
@@ -17608,7 +14881,6 @@ local function isGoodResponse(response: unknown): boolean
     -- no status of any kind: a shape we dont know, so we cant say the body is the asset
     return false
 end
-
 function assetResolver.getAssetContentFromUrl(
     self: AssetResolver,
     url: string,
@@ -17623,7 +14895,6 @@ function assetResolver.getAssetContentFromUrl(
             return cachedContent
         end
     end
-
     -- one download per key at a time; late callers wait on the first request's body
     -- instead of racing their own copy down
     local pendingRequests = self.pendingRequests
@@ -17635,7 +14906,6 @@ function assetResolver.getAssetContentFromUrl(
         end
         pendingRequests[cacheKey] = {}
     end
-
     local content: string? = nil
     local requestFn = network.getRequestFn()
     if not requestFn then
@@ -17666,7 +14936,6 @@ function assetResolver.getAssetContentFromUrl(
             log.warn("Failed to download asset content for url: " .. tostring(url))
         end
     end
-
     -- resume waiters with whatever we got, nil included, and always clear the entry.
     -- plain resume, since not every runtime's task.spawn can take a thread
     if cacheKey ~= nil then
@@ -17680,7 +14949,6 @@ function assetResolver.getAssetContentFromUrl(
     end
     return content
 end
-
 function assetResolver.getAssetContentFromId(self: AssetResolver, id: AssetId, forced: boolean?): string?
     local resolvedId = self:resolve(id)
     -- we can only download content for valid asset ids
@@ -17688,77 +14956,55 @@ function assetResolver.getAssetContentFromId(self: AssetResolver, id: AssetId, f
         log.warn("Invalid asset id: " .. tostring(resolvedId))
         return nil
     end
-
     local downloadUrl = string.format(self.contentDownloadUrl, resolvedId)
     return self:getAssetContentFromUrl(downloadUrl, resolvedId, forced)
 end
-
 return assetResolver
-
-
 end
-
 __ensureNode("Rayfield/utility/colors")
 __factories["Rayfield/utility/colors"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local colors = {}
-
 -- black or white, whichever reads better on the bg
 function colors.contrastColor(color: Color3): Color3
     local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
     return if luminance > 0.5 then Color3.fromRGB(0, 0, 0) else Color3.fromRGB(255, 255, 255)
 end
-
 -- Coerce a Color3 to a ColorSequence (pass a ColorSequence through). UIGradient.Color
 -- only accepts a sequence, so theme transforms feed colours through this.
 function colors.toColorSequence(color: Color3 | ColorSequence): ColorSequence
     return if typeof(color) == "ColorSequence" then color else ColorSequence.new(color)
 end
-
 -- Pick near-black or white text for whatever colour it sits on, by perceived luminance.
 -- Used for text on a solid fill whose colour comes from the theme (e.g. popup buttons).
 function colors.contrastText(color: Color3): Color3
     local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
     return if luminance > 0.6 then Color3.fromRGB(20, 20, 20) else Color3.fromRGB(255, 255, 255)
 end
-
 return colors
-
-
 end
-
 __ensureNode("Rayfield/utility/constants")
 __factories["Rayfield/utility/constants"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Shared visual constants. Theme-varying colours/fonts live in themes/; these dont.
-
 local constants = {}
-
 -- brand font asset (themes reference this too)
 constants.fontAsset = "rbxassetid://12187365364"
-
 -- This build's version, as in version.txt (bump both together).
 constants.version = "1.2.7"
-
 -- SIA's product token for Rayfield. Public by design: it names the product, it proves
 -- nothing, and the collector checks everything it is sent.
 constants.siaToken = "sia_rayfield_bd0f30653a58a75bac2987e3"
-
 -- the input/keybind fields hug their text, tweening width instead of AutomaticSize so it animates
 constants.pillResizeInfo = TweenInfo.new(0.4, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
-
 -- Every built-in icon Rayfield ships, by name. Single source of truth: secure mode caches
 -- exactly these (see utility/image) so the UI never has to fall back to a raw asset id at
 -- runtime. Add a new built-in icon here and it's cached automatically.
@@ -17776,13 +15022,11 @@ constants.icons = {
     config = 125823673784681, -- saved-configurations picker
     rayfield = 80387863064905, -- default show icon on the sign-in toast
 }
-
 -- Accent used by the toggle switch + slider glow when active.
 constants.accent = {
     on = Color3.fromRGB(23, 153, 110),
     onStroke = Color3.fromRGB(32, 201, 144),
 }
-
 -- Stat card accents per direction (fill drives the card + glow, stroke is the brighter edge).
 constants.statAccents = {
     positive = {
@@ -17799,7 +15043,6 @@ constants.statAccents = {
         stroke = ColorSequence.new(Color3.fromRGB(0, 213, 156), Color3.fromRGB(0, 189, 135)),
     },
 }
-
 -- Named stacking layers for window furniture (assumes Global ZIndexBehavior)
 constants.zIndex = {
     -- over an element's own content, so a locked element cant be reached through it
@@ -17816,7 +15059,6 @@ constants.zIndex = {
     restoreContent = 100001,
     restoreInteract = 100002,
 }
-
 -- DisplayOrder for the top-level ScreenGuis (the window vs the loading banner).
 constants.displayOrder = {
     window = 99999,
@@ -17824,21 +15066,15 @@ constants.displayOrder = {
     -- modal popups sit above everything, dim included
     popup = 100001,
 }
-
 return constants
-
-
 end
-
 __ensureNode("Rayfield/utility/enums")
 __factories["Rayfield/utility/enums"] = function(script, require)
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local enums = {}
-
 -- FromValue with a manual scan fallback for executors whose Enum sandbox lacks it
 function enums.itemFromValue(enumType, value)
     local ok, item = pcall(function()
@@ -17847,45 +15083,33 @@ function enums.itemFromValue(enumType, value)
     if ok and item then
         return item
     end
-
     local itemsOk, items = pcall(function()
         return enumType:GetEnumItems()
     end)
     if not itemsOk then
         return nil
     end
-
     for _, enumItem in items do
         if enumItem.Value == value then
             return enumItem
         end
     end
-
     return nil
 end
-
 return enums
-
-
 end
-
 __ensureNode("Rayfield/utility/filesystem")
 __factories["Rayfield/utility/filesystem"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Filesystem Abstraction
 -- Uses native executor functions when available, simulates with instances
-
 local services = require(script.Parent.services)
 -- local variables = require(script.Parent.variables)
-
 local filesystem = {}
-
 local isStudio = services.getService("RunService"):IsStudio()
 -- writefile alone isnt proof of a full file API; every one of these gets called
 -- unconditionally somewhere, so a partial set must fall through to no filesystem at all
@@ -17898,18 +15122,14 @@ local hasNativeFS = not isStudio
     and typeof(listfiles) == "function"
     and typeof(delfile) == "function"
     and typeof(delfolder) == "function"
-
 if hasNativeFS then
     -- Native executor environment - wrap globals directly
-
     function filesystem.writefile(path: string, content: string)
         writefile(path, content)
     end
-
     function filesystem.readfile(path: string): string
         return readfile(path)
     end
-
     -- appendfile is missing on several executors, so only wrap it when its real;
     -- the shared fallback below covers the rest
     if typeof(appendfile) == "function" then
@@ -17917,38 +15137,30 @@ if hasNativeFS then
             appendfile(path, content)
         end
     end
-
     function filesystem.isfile(path: string): boolean
         return isfile(path)
     end
-
     function filesystem.delfile(path: string)
         delfile(path)
     end
-
     function filesystem.listfiles(folder: string): { string }
         return listfiles(folder)
     end
-
     function filesystem.makefolder(path: string)
         makefolder(path)
     end
-
     function filesystem.isfolder(path: string): boolean
         return isfolder(path)
     end
-
     function filesystem.delfolder(path: string)
         delfolder(path)
     end
 elseif isStudio then
     -- Studio simulation using Instance hierarchy under ReplicatedStorage.
     -- Files are StringValues, folders are Folders. Glass is glass.
-
     local root = Instance.new("Folder")
     root.Name = "Filesystem"
     root.Parent = services.getService("ReplicatedStorage")
-
     local function splitPath(path: string): { string }
         local parts = {}
         for part in string.gmatch(path, "[^/]+") do
@@ -17956,7 +15168,6 @@ elseif isStudio then
         end
         return parts
     end
-
     local function resolveParent(parts: { string }, createMissing: boolean): Instance?
         local current: Instance = root
         for i = 1, #parts - 1 do
@@ -17974,22 +15185,18 @@ elseif isStudio then
         end
         return current
     end
-
     local function fileFromInstance(instance: Instance?): StringValue?
         if instance and instance:IsA("StringValue") then
             return instance
         end
         return nil
     end
-
     function filesystem.writefile(path: string, content: string)
         local parts = splitPath(path)
         assert(#parts > 0, "Invalid path")
-
         local parent = resolveParent(parts, true)
         assert(parent, "Invalid path")
         local fileName = parts[#parts]
-
         local existing = parent:FindFirstChild(fileName)
         local existingFile = fileFromInstance(existing)
         if existingFile then
@@ -18004,39 +15211,30 @@ elseif isStudio then
             file.Parent = parent
         end
     end
-
     function filesystem.readfile(path: string): string
         local parts = splitPath(path)
         assert(#parts > 0, "Invalid path")
-
         local parent = resolveParent(parts, false)
         assert(parent, "File not found: " .. path)
-
         local file = parent:FindFirstChild(parts[#parts])
         local stringFile = fileFromInstance(file)
         assert(stringFile, "File not found: " .. path)
-
         return stringFile.Value
     end
-
     function filesystem.isfile(path: string): boolean
         local parts = splitPath(path)
         if #parts == 0 then
             return false
         end
-
         local parent = resolveParent(parts, false)
         if not parent then
             return false
         end
-
         return fileFromInstance(parent:FindFirstChild(parts[#parts])) ~= nil
     end
-
     function filesystem.listfiles(folder: string): { string }
         local parts = splitPath(folder)
         local current: Instance = root
-
         for _, part in parts do
             local child = current:FindFirstChild(part)
             if not child or not child:IsA("Folder") then
@@ -18044,34 +15242,27 @@ elseif isStudio then
             end
             current = child
         end
-
         local results: { string } = {}
         for _, child in current:GetChildren() do
             table.insert(results, folder .. "/" .. child.Name)
         end
         return results
     end
-
     function filesystem.delfile(path: string)
         local parts = splitPath(path)
         assert(#parts > 0, "Invalid path")
-
         local parent = resolveParent(parts, false)
         assert(parent, "File not found: " .. path)
-
         local file = parent:FindFirstChild(parts[#parts])
         local stringFile = fileFromInstance(file)
         assert(stringFile, "File not found: " .. path)
-
         stringFile:Destroy()
     end
-
     function filesystem.makefolder(path: string)
         local parts = splitPath(path)
         if #parts == 0 then
             return
         end
-
         local current: Instance = root
         for _, part in parts do
             local child = current:FindFirstChild(part)
@@ -18084,13 +15275,11 @@ elseif isStudio then
             current = child :: Instance
         end
     end
-
     function filesystem.isfolder(path: string): boolean
         local parts = splitPath(path)
         if #parts == 0 then
             return false
         end
-
         local current: Instance = root
         for _, part in parts do
             local child = current:FindFirstChild(part)
@@ -18101,21 +15290,16 @@ elseif isStudio then
         end
         return true
     end
-
     function filesystem.delfolder(path: string)
         local parts = splitPath(path)
         assert(#parts > 0, "Invalid path")
-
         local parent = resolveParent(parts, false)
         assert(parent, "Folder not found: " .. path)
-
         local folder = parent:FindFirstChild(parts[#parts])
         assert(folder and folder:IsA("Folder"), "Folder not found: " .. path)
-
         folder:Destroy()
     end
 end
-
 -- append built from read + write, shared by the studio sim and executors without
 -- appendfile. creates the file when its missing, same as the native global does
 if filesystem.writefile and not filesystem.appendfile then
@@ -18124,13 +15308,11 @@ if filesystem.writefile and not filesystem.appendfile then
         filesystem.writefile(path, if existing then existing .. content else content)
     end
 end
-
 function filesystem.ensureFolder(path: string)
     if not filesystem.isfolder(path) then
         filesystem.makefolder(path)
     end
 end
-
 function filesystem.ensureDir(dir: string)
     local built = ""
     for part in string.gmatch(dir, "[^/]+") do
@@ -18140,30 +15322,21 @@ function filesystem.ensureDir(dir: string)
         end
     end
 end
-
 return filesystem
-
-
 end
-
 __ensureNode("Rayfield/utility/filesystemManager")
 __factories["Rayfield/utility/filesystemManager"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local filesystem = require(script.Parent.filesystem)
 local path = require(script.Parent.path)
-
 -- defaults
 local DEFAULT_ROOT_PATH = "Rayfield"
-
 local fileSystemManager = {}
 fileSystemManager.__index = fileSystemManager
-
 export type FileSystemManager = {
     root: string,
     assets: string,
@@ -18171,7 +15344,6 @@ export type FileSystemManager = {
     getAssetsFolder: (self: FileSystemManager, subfolder: string?) -> string,
     getRootFolder: (self: FileSystemManager) -> string,
 }
-
 function fileSystemManager.new(name: string?): FileSystemManager
     -- ensure the folder exists
     local root = name or DEFAULT_ROOT_PATH
@@ -18181,14 +15353,11 @@ function fileSystemManager.new(name: string?): FileSystemManager
     }, fileSystemManager) :: any
     pcall(filesystem.ensureFolder, self.root)
     pcall(filesystem.ensureFolder, self.assets)
-
     return self
 end
-
 function fileSystemManager:getPath(subpath: string?): string
     return path.join(self.root, subpath)
 end
-
 function fileSystemManager:getAssetsFolder(subfolder: string?): string
     if subfolder then
         local assetPath = path.join(self.assets, subfolder)
@@ -18197,30 +15366,21 @@ function fileSystemManager:getAssetsFolder(subfolder: string?): string
     end
     return self.assets
 end
-
 function fileSystemManager:getRootFolder(): string
     return self.root
 end
-
 return fileSystemManager
-
-
 end
-
 __ensureNode("Rayfield/utility/flagNames")
 __factories["Rayfield/utility/flagNames"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local flagNames = {}
-
 local offsetBasis = 2166136261
 local prime = 16777619
-
 -- FNV-1a over the raw bytes. Same name, same flag, every session, or saved configs stop reloading.
 local function hashName(name: string): number
     local hash = offsetBasis
@@ -18233,36 +15393,27 @@ local function hashName(name: string): number
     end
     return hash
 end
-
 -- Derives a suitable config flag key from element name.
 function flagNames.deriveFlagFromName(name: string): string
     local flag = name:gsub("(%S+)", function(w: string): string
         return w:sub(1, 1):upper() .. w:sub(2, -1)
     end):gsub("[^%w]", "")
-
     -- %w is ASCII only, so a name like "音量" strips down to nothing and the element would
     -- silently skip persistence. Hash the name instead and it keeps a stable key.
     if flag == "" and name ~= "" then
         return string.format("Flag%08x", hashName(name))
     end
-
     return flag
 end
-
 return flagNames
-
-
 end
-
 __ensureNode("Rayfield/utility/fontManager")
 __factories["Rayfield/utility/fontManager"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local services = require(script.Parent.services)
 local httpService = services.getService("HttpService")
 local runService = services.getService("RunService")
@@ -18270,7 +15421,6 @@ local fileSystem = require(script.Parent.filesystem)
 local assetResolver = require(script.Parent.assetResolver)
 local log = require(script.Parent.log)
 local path = require(script.Parent.path)
-
 local function jsonEncode(data: unknown): string?
     local success, result = pcall(function()
         return httpService:JSONEncode(data)
@@ -18282,7 +15432,6 @@ local function jsonEncode(data: unknown): string?
         return nil
     end
 end
-
 local function jsonDecode(jsonString: string): unknown?
     local success, result = pcall(function()
         return httpService:JSONDecode(jsonString)
@@ -18294,10 +15443,8 @@ local function jsonDecode(jsonString: string): unknown?
         return nil
     end
 end
-
 local fontManager = {}
 fontManager.__type = "fontManager"
-
 export type FontFace = {
     name: string,
     family: string,
@@ -18305,27 +15452,22 @@ export type FontFace = {
     style: string,
     assetId: string,
 }
-
 export type FontManifest = {
     name: string,
     faces: { FontFace },
 }
-
 export type CachedFont = {
     customId: number | string,
     manifest: FontManifest,
     loadedFromDisk: boolean,
     variants: { [string]: Font },
 }
-
 export type FontCache = { [number]: CachedFont }
-
 export type FontResolverOptions = {
     fallbackFont: Font?,
     saveToDisk: boolean?,
     skipCache: boolean?,
 }
-
 type FontManagerState = {
     _debug: boolean,
     _pendingLoads: { [string]: { thread } },
@@ -18334,7 +15476,6 @@ type FontManagerState = {
     defaultOptions: FontResolverOptions,
     fontCache: FontCache?,
 }
-
 export type FontManager = FontManagerState & {
     resolve: (self: FontManager, id: number | string) -> Font?,
     loadFont: (
@@ -18347,9 +15488,7 @@ export type FontManager = FontManagerState & {
     ) -> Font?,
     getFontFromId: (self: FontManager, id: number | string) -> Font?,
 }
-
 export type fontManager = FontManager
-
 -- the manifest comes off the network, so trust nothing about its shape. names feed straight
 -- into disk paths, so sanitize them here too. returns nil for anything we cant use.
 local function validateManifest(manifest: unknown): FontManifest?
@@ -18372,11 +15511,9 @@ local function validateManifest(manifest: unknown): FontManifest?
     end
     return candidate :: FontManifest
 end
-
 -- a face only downloads when its file is missing, so an error page or a truncated body written to
 -- disk would shadow the real font every session after. check the signature like we do for pngs
 local fontSignatures = { "\0\1\0\0", "OTTO", "true", "ttcf", "wOFF", "wOF2" }
-
 local function isFontBody(body: string): boolean
     for _, signature in fontSignatures do
         if string.sub(body, 1, #signature) == signature then
@@ -18385,36 +15522,28 @@ local function isFontBody(body: string): boolean
     end
     return false
 end
-
 local env = getfenv()
-
 local function variantKey(fontWeight: Enum.FontWeight, fontStyle: Enum.FontStyle): string
     return tostring(fontWeight) .. "|" .. tostring(fontStyle)
 end
-
 local function resolveId(id: unknown): number?
     if type(id) == "number" then
         return id
     end
-
     if type(id) == "string" then
         return tonumber(id)
     end
-
     return nil
 end
-
 function fontManager.__index(self: FontManagerState, key: unknown): unknown
     local classMember = (fontManager :: any)[key]
     if classMember ~= nil then
         return classMember
     end
-
     local resolvedId = resolveId(key)
     if not resolvedId then
         return nil
     end
-
     local fontCache = self.fontCache
     if fontCache then
         local cached = fontCache[resolvedId]
@@ -18424,16 +15553,13 @@ function fontManager.__index(self: FontManagerState, key: unknown): unknown
             if regularFont then
                 return regularFont
             end
-
             for _, font in pairs(cached.variants or {}) do
                 return font
             end
         end
     end
-
     return nil
 end
-
 function fontManager.new(
     rootFolder: string,
     useDebug: boolean?,
@@ -18462,7 +15588,6 @@ function fontManager.new(
     pcall(fileSystem.ensureFolder, rootFolder)
     return self
 end
-
 -- the full manifest + face pipeline for one font. slow path only; loadFont wraps it
 -- with the session cache and in-flight dedup
 local function fetchFont(
@@ -18526,7 +15651,6 @@ local function fetchFont(
     if not pcall(fileSystem.ensureFolder, fontDirectory) then
         return self.defaultOptions.fallbackFont
     end
-
     -- iterate over each face, caching each to disk like we do images: a face only downloads once,
     -- later sessions reuse the local file and just re-resolve it
     for i, face in ipairs(fontManifest.faces) do
@@ -18576,7 +15700,6 @@ local function fetchFont(
     if not madeAllFontsLocal then
         return self.defaultOptions.fallbackFont
     end
-
     local encodedManifest = jsonEncode(fontManifest)
     if not encodedManifest or not pcall(fileSystem.writefile, fontDirectory .. "/manifest.json", encodedManifest) then
         return self.defaultOptions.fallbackFont
@@ -18596,7 +15719,6 @@ local function fetchFont(
         end
         return self.defaultOptions.fallbackFont
     end
-
     -- write the font manifest to the disk
     local fontCache = self.fontCache
     if fontCache then
@@ -18614,7 +15736,6 @@ local function fetchFont(
     end
     return loadedFont
 end
-
 function fontManager.loadFont(
     self: FontManager,
     id: (number | string)?,
@@ -18650,7 +15771,6 @@ function fontManager.loadFont(
                 end
                 return cachedVariant
             end
-
             local ok, loadedFont = pcall(Font.new, cachedFont.customId :: any, requestedFontWeight, requestedFontStyle)
             if ok and loadedFont then
                 cachedFont.variants = cachedFont.variants or {}
@@ -18668,16 +15788,13 @@ function fontManager.loadFont(
             end
         end
     end
-
     -- if saveToDisk is false, we cannot load the font from disk, so we return the default font
     if not saveToDisk then
         if self._debug then
             log.warn("Font loading without saving to disk can be detected by Anti-cheats.")
         end
-
         return self.defaultOptions.fallbackFont
     end
-
     -- concurrent loads of the same variant share one pipeline instead of downloading twice
     local pendingLoads = self._pendingLoads
     local pendingKey = tostring(resolvedId) .. "|" .. cacheKey
@@ -18687,10 +15804,8 @@ function fontManager.loadFont(
         return coroutine.yield()
     end
     pendingLoads[pendingKey] = {}
-
     local ok, result = pcall(fetchFont, self, resolvedId, requestedFontWeight, requestedFontStyle, cacheKey)
     local loadedFont = if ok then result else self.defaultOptions.fallbackFont
-
     -- hand every waiter the same result, and always clear the entry so a failure
     -- doesnt strand later callers. plain resume, since not every runtime's
     -- task.spawn can take a thread
@@ -18703,13 +15818,11 @@ function fontManager.loadFont(
     end
     return loadedFont
 end
-
 function fontManager.resolve(self: FontManager, id: number | string): Font?
     local resolvedId = resolveId(id)
     if not resolvedId then
         return nil
     end
-
     local fontCache = self.fontCache
     if fontCache then
         local cached = fontCache[resolvedId]
@@ -18722,55 +15835,39 @@ function fontManager.resolve(self: FontManager, id: number | string): Font?
             end
         end
     end
-
     return nil
 end
-
 function fontManager.getFontFromId(self: FontManager, id: number | string): Font?
     return self:resolve(id)
 end
-
 return fontManager
-
-
 end
-
 __ensureNode("Rayfield/utility/functions")
 __factories["Rayfield/utility/functions"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local functions = {}
-
 local textMetrics = require(script.Parent.textMetrics)
 local colors = require(script.Parent.colors)
 local flags = require(script.Parent.flagNames)
-
 functions.textWidth = textMetrics.textWidth
 functions.textHeight = textMetrics.textHeight
 functions.deriveFlagFromName = flags.deriveFlagFromName
 functions.contrastColor = colors.contrastColor
 functions.toColorSequence = colors.toColorSequence
 functions.contrastText = colors.contrastText
-
 return functions
-
-
 end
-
 __ensureNode("Rayfield/utility/heartbeat")
 __factories["Rayfield/utility/heartbeat"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Sentivel heartbeats, driven by a window. A heartbeat monitor stays green while pings keep
 -- arriving. The window pings once when it opens and again every few minutes while it's up, so
 -- the monitor reads "someone is running this script right now". Unloading stops it.
@@ -18779,27 +15876,21 @@ __factories["Rayfield/utility/heartbeat"] = function(script, require)
 -- up the script. Two things do warn, because each would otherwise sit silent while the monitor
 -- reads it as an outage: a link that isn't a Sentivel heartbeat, and a token Sentivel says it
 -- doesn't know. Like all of Rayfield's output, those warnings are silenced under secure mode.
-
 local network = require(script.Parent.network)
 local log = require(script.Parent.log)
 local runtime = require(script.Parent.runtime)
-
 local heartbeat = {}
-
 -- Seconds between pings while the window is up. A monitor set to 5 minutes with a little grace
 -- stays green for as long as anyone has the script open. Slower would force every developer onto
 -- long intervals; faster only costs requests, since one ping per interval is all a monitor needs.
 heartbeat.period = 300
-
 -- Consecutive 404s before the loop gives up. Sentivel answers 404 for a token it doesn't know,
 -- which never recovers, but one stray 404 from a bad deploy shouldn't silence every session.
 heartbeat.giveUpAfter = 3
-
 -- the loop that currently owns each ping URL. a newer window on the same link takes it over and
 -- the older loop retires when it next wakes, so the link is never pinged twice over, and a
 -- window rebuilt straight after an unload isn't turned away by a loop that's still asleep
 local owners: { [string]: {} } = {}
-
 -- what a pinging window needs from the outside world. the live one is built per start; specs
 -- pass a fake. `get` returns the HTTP status when the transport can see it, nil when it can't
 export type Environment = {
@@ -18808,18 +15899,14 @@ export type Environment = {
     spawn: (callback: () -> ()) -> (),
     wait: (seconds: number) -> (),
 }
-
 -- always www: the bare domain answers with a redirect, which is one more round trip per ping
 heartbeat.base = "https://www.sentivel.com/api/heartbeat/"
-
 local HOSTS = { ["sentivel.com"] = true, ["www.sentivel.com"] = true }
-
 -- tokens are hex. the bounds are loose so a future token format still passes; a monitor id (a
 -- UUID, so it has dashes) falls outside them and gets told what to paste instead
 local function validToken(token: string): boolean
     return #token >= 32 and #token <= 128 and string.match(token, "^%x+$") ~= nil
 end
-
 -- A full ping URL or its bare token, to the canonical URL. Returns nil and the reason when the
 -- target is not a Sentivel heartbeat, worded for the developer who passed it.
 function heartbeat.resolve(target: any): (string?, string?)
@@ -18830,7 +15917,6 @@ function heartbeat.resolve(target: any): (string?, string?)
     if #target > 512 then
         return nil, "heartbeat is far too long to be a Sentivel ping URL. Copy the ping URL and try again"
     end
-
     -- a copy out of Discord or a browser can drag along no-break and zero-width spaces, which %s
     -- doesn't cover
     local cleaned = string.gsub(string.gsub(target, "\194\160", " "), "\226\128\139", "")
@@ -18839,12 +15925,10 @@ function heartbeat.resolve(target: any): (string?, string?)
     if trimmed == "" then
         return nil, "heartbeat is empty. Paste the ping URL from your Sentivel heartbeat monitor"
     end
-
     -- a link pasted without its scheme is still a link
     if not string.find(trimmed, "://", 1, true) and string.find(trimmed, "/", 1, true) then
         trimmed = "https://" .. trimmed
     end
-
     local token = trimmed
     if string.find(trimmed, "://", 1, true) then
         -- host first, on its own, so a Sentivel link that is merely the wrong page is told that
@@ -18862,18 +15946,15 @@ function heartbeat.resolve(target: any): (string?, string?)
         end
         token = found
     end
-
     if not validToken(token) then
         if string.match(token, "^%x+%-%x+%-%x+%-%x+%-%x+$") then
             return nil, "That looks like a monitor ID. heartbeat needs the monitor's ping URL, not its ID"
         end
         return nil, "That doesn't look like a Sentivel heartbeat token. Copy the whole ping URL and try again"
     end
-
     -- Sentivel issues lowercase tokens and matches them exactly, so an uppercased one would 404
     return heartbeat.base .. string.lower(token), nil
 end
-
 -- The executor's HTTP request function first, the same one asset downloads use, since it hands
 -- back the status code. Then HttpGet, which every executor has in some form. It throws on a
 -- failed request instead, so a 404 is read out of its error. nil when there is no way to send.
@@ -18886,7 +15967,6 @@ function heartbeat.transport(env: any?, dataModel: any?): ((url: string) -> numb
             return if type(response) == "table" then tonumber(response.StatusCode) else nil
         end
     end
-
     local target = dataModel or game
     local found, httpGet = pcall(function()
         return target.HttpGet
@@ -18903,10 +15983,8 @@ function heartbeat.transport(env: any?, dataModel: any?): ((url: string) -> numb
             return nil
         end
     end
-
     return nil
 end
-
 local function liveEnvironment(): Environment
     local isStudio = runtime.runService:IsStudio()
     return {
@@ -18922,7 +16000,6 @@ local function liveEnvironment(): Environment
         end,
     }
 end
-
 -- Ping `target` now and every `heartbeat.period` seconds after, for as long as `alive` says so.
 -- Returns true when the loop started, false when the link was bad or there is nowhere to send
 -- (Studio, or no HTTP at all). A bad link warns; Studio stays quiet, since playtests aren't runs.
@@ -18932,18 +16009,15 @@ function heartbeat.start(target: any, alive: () -> boolean, environment: Environ
         log.warn(`Rayfield: {reason}.`)
         return false
     end
-
     local env = environment or liveEnvironment()
     if env.isStudio then
         return false
     end
-
     local get = env.get
     if not get then
         log.warn("Rayfield: heartbeat couldn't find an HTTP function in this executor, so no pings will be sent.")
         return false
     end
-
     local send = get :: (url: string) -> number?
     local resolved = url :: string
     local owner = {}
@@ -18969,21 +16043,15 @@ function heartbeat.start(target: any, alive: () -> boolean, environment: Environ
     end)
     return true
 end
-
 return heartbeat
-
-
 end
-
 __ensureNode("Rayfield/utility/iconCatalog")
 __factories["Rayfield/utility/iconCatalog"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local catalog = {}
 local providers: { [string]: string } = { l = "lucide", p = "phosphor", t = "tabler", f = "fluent" }
 local codes: { [string]: string } = { lucide = "l", phosphor = "p", ph = "p", tabler = "t", fluent = "f" }
@@ -19000,16 +16068,13 @@ local aliases: { [string]: string } = {
     spotify = "brand-spotify",
 }
 type Loader = (string) -> string?
-
 function catalog.isProvider(name: string): boolean
     return codes[name] ~= nil
 end
-
 function catalog.normalize(name: string): string
     local spaced = name:gsub("(%l)(%u)", "%1-%2"):gsub("(%u)(%u%l)", "%1-%2")
     return (spaced:lower():gsub("[ _%-]+", "-"):gsub("^%-", ""):gsub("%-$", ""))
 end
-
 -- One insertion, deletion, substitution or adjacent transposition.
 local function near(a: string, b: string): boolean
     if math.abs(#a - #b) > 1 then
@@ -19028,7 +16093,6 @@ local function near(a: string, b: string): boolean
     return a:sub(i + 1) == b:sub(i + 1)
         or (a:byte(i) == b:byte(i + 1) and a:byte(i + 1) == b:byte(i) and a:sub(i + 2) == b:sub(i + 2))
 end
-
 local function exact(index: string, code: string?, name: string): string?
     if code then
         return if index:find("\n" .. code .. name .. "\n", 1, true) then providers[code] .. "/" .. name else nil
@@ -19040,7 +16104,6 @@ local function exact(index: string, code: string?, name: string): string?
     end
     return nil
 end
-
 -- The first letter selects one small index. Exact lookups scan the raw bytes
 -- without allocating a Lua table for each of the 40,000 names.
 function catalog.find(provider: string, name: string, load: Loader): string?
@@ -19059,7 +16122,6 @@ function catalog.find(provider: string, name: string, load: Loader): string?
     if match then
         return match
     end
-
     if not code or code == "t" then
         local alias = aliases[name]
         if alias then
@@ -19079,7 +16141,6 @@ function catalog.find(provider: string, name: string, load: Loader): string?
             end
         end
     end
-
     local key = name:gsub("%-", "")
     local candidate, spelling = nil, nil
     local ambiguous = false
@@ -19111,38 +16172,28 @@ function catalog.find(provider: string, name: string, load: Loader): string?
     end
     return if ambiguous then nil else candidate
 end
-
 return catalog
-
-
 end
-
 __ensureNode("Rayfield/utility/image")
 __factories["Rayfield/utility/image"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local imageCache = require(script.Parent.imageCache)
 local variables = require(script.Parent.variables)
-
 type AvatarCallback = imageCache.AvatarCallback
 type PreloadCallback = imageCache.PreloadCallback
-
 local constants = require(script.Parent.constants)
 local catalog = require(script.Parent.iconCatalog)
 local image = {}
-
 type Pack = { [string]: string }
 local builtins: Pack = {}
 for name, id in constants.icons do
     builtins[name :: string] = tostring(id) .. ".png"
 end
 local packs: { [string]: Pack } = { rayfield = builtins }
-
 -- Registered providers use local PNGs and never replace a built-in pack.
 function image.registerIcons(provider: string, icons: Pack)
     provider = provider:lower()
@@ -19161,7 +16212,6 @@ function image.registerIcons(provider: string, icons: Pack)
     end
     packs[provider] = pack
 end
-
 local function named(value: unknown): (string?, string?)
     if type(value) ~= "string" or #value > 120 or value == "" then
         return nil, nil
@@ -19183,36 +16233,28 @@ local function named(value: unknown): (string?, string?)
     end
     return provider, catalog.normalize(name :: string)
 end
-
 local function resolveNamed(provider: string, file: string): string?
     if provider == "" or catalog.isProvider(provider) then
         return imageCache.provider(provider, file)
     end
     return imageCache.named(file, provider == "rayfield")
 end
-
 type Requests = { [string]: string }
 local requests: { [Instance]: Requests } = setmetatable({}, { __mode = "k" }) :: any
-
 image.rewrites = imageCache.rewrites
 image.onBlock = nil :: ((unknown) -> ())?
-
 -- images that resolve blank in secure mode (their icon isnt cached yet) register here, so the real
 -- texture can be dropped in once the background download lands instead of leaving a blank. keyed by
 -- instance so re-assigning the same icon cant stack up, and weakly so a destroyed one isnt pinned
 type PendingProperties = { [string]: boolean }
-
 image.pending = {} :: { [number]: { [Instance]: PendingProperties } }
-
 -- once preload settles nothing else will ever land, so theres nothing left worth tracking
 local settled = false
-
 local imageProperties: { [string]: boolean } = {
     Image = true,
     HoverImage = true,
     PressedImage = true,
 }
-
 local function idOf(value: unknown): number?
     if type(value) == "number" then
         return value
@@ -19221,14 +16263,12 @@ local function idOf(value: unknown): number?
     end
     return nil
 end
-
 local function blocked(value: unknown): string
     if image.onBlock then
         image.onBlock(value)
     end
     return ""
 end
-
 function image.preload(onSettled: PreloadCallback?): (boolean, number)
     settled = false
     return imageCache.preload(function(failed)
@@ -19241,15 +16281,12 @@ function image.preload(onSettled: PreloadCallback?): (boolean, number)
         end
     end)
 end
-
 function image.avatar(userId: number, onReady: AvatarCallback?): string
     if not variables.secureMode then
         return `rbxthumb://type=AvatarHeadShot&id={userId}&w=48&h=48`
     end
-
     return imageCache.avatar(userId, onReady)
 end
-
 function image.assign(instance: Instance, property: string, value: unknown)
     local target = instance :: any
     if not imageProperties[property] then
@@ -19321,7 +16358,6 @@ function image.assign(instance: Instance, property: string, value: unknown)
         end
     end
 end
-
 -- imageCache calls this when a background icon download lands: drop the real texture into every
 -- instance that resolved blank waiting for it
 imageCache.onCached = function(id: number)
@@ -19349,7 +16385,6 @@ imageCache.onCached = function(id: number)
     end
     image.pending[id] = nil
 end
-
 function image.resolve(value: unknown): string
     local provider, file = named(value)
     if provider then
@@ -19361,7 +16396,6 @@ function image.resolve(value: unknown): string
     if value == nil or value == 0 or value == "" then
         return ""
     end
-
     if type(value) == "string" then
         if string.sub(value, 1, 11) == "rbxasset://" then
             return value
@@ -19370,52 +16404,40 @@ function image.resolve(value: unknown): string
             return if variables.secureMode then blocked(value) else value
         end
     end
-
     local id: number? = nil
     if type(value) == "number" then
         id = value
     elseif type(value) == "string" then
         id = tonumber(string.match(value, "^rbxassetid://(%d+)$"))
     end
-
     local rewrite = if id then image.rewrites[id] else nil
     if rewrite then
         return rewrite
     end
-
     if variables.secureMode then
         return blocked(value)
     end
-
     if type(value) == "number" then
         return "rbxassetid://" .. value
     end
     if type(value) == "string" then
         return value
     end
-
     return blocked(value)
 end
-
 return image
-
-
 end
-
 __ensureNode("Rayfield/utility/imageCache")
 __factories["Rayfield/utility/imageCache"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local filesystem = require(script.Parent.filesystem)
 local path = require(script.Parent.path)
 local variables = require(script.Parent.variables)
 local constants = require(script.Parent.constants)
-
 export type RewriteMap = { [number]: string }
 export type CacheSettledCallback = (failed: number) -> ()
 export type PreloadCallback = CacheSettledCallback
@@ -19429,11 +16451,9 @@ export type ThumbnailResponse = {
     data: { ThumbnailEntry }?,
 }
 local imageCache = {}
-
 local cacheRoot = variables.fileSystemManager:getRootFolder()
 local cacheFolder = variables.fileSystemManager:getAssetsFolder()
 local assetResolver = variables.assetResolver
-
 -- raw host, not the /blob/ page: that 302s and executors that dont follow redirects
 -- would cache the redirect body instead of the png
 local assetBase = "https://raw.githubusercontent.com/SiriusSoftwareLtd/rayfield-gen2/main/assets/"
@@ -19443,7 +16463,6 @@ local namedBase =
 local headshotPx = 48
 local thumbEndpoint =
     "https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=%d&size=%dx%d&format=Png&isCircular=false"
-
 local manifest: { [number]: string } = {}
 for _, id in constants.icons do
     local iconId = id :: number
@@ -19453,12 +16472,9 @@ local manifestSize = 0
 for _ in manifest do
     manifestSize += 1
 end
-
 imageCache.rewrites = {} :: RewriteMap
 imageCache.onCached = nil :: OnCachedCallback? -- image sets this to rebind blank instances when a background download lands
-
 local pngMagic = "\137PNG\r\n\26\n"
-
 local function cacheFile(filePath: string, url: string): string?
     -- no custom assets or no file API means nothing can be cached at all
     if type(getfenv().getcustomasset) ~= "function" or typeof(filesystem.isfile) ~= "function" then
@@ -19481,7 +16497,6 @@ local function cacheFile(filePath: string, url: string): string?
     local ok, uri = pcall(getfenv().getcustomasset, filePath)
     return if ok and type(uri) == "string" then uri else nil
 end
-
 -- The catalogue and the PNGs are pinned together. A new revision gets its own
 -- cache namespace, so an older index can never select files from a newer pack.
 local revision = "36050844b99dc1a05cb788685dd700d3c771385e"
@@ -19490,7 +16505,6 @@ local prefix = "icons-" .. revision:sub(1, 10) .. "-"
 local catalog = require(script.Parent.iconCatalog)
 local pending: { [string]: { thread } } = {}
 local ready: { [string]: string } = {}
-
 -- Share the whole operation, including the disk write and getcustomasset call.
 local function once(key: string, resolve: () -> string?): string?
     if ready[key] then
@@ -19514,7 +16528,6 @@ local function once(key: string, resolve: () -> string?): string?
     end
     return value
 end
-
 local function validIndex(body: unknown, initial: string): boolean
     if type(body) ~= "string" or #body > 200000 then
         return false
@@ -19522,7 +16535,6 @@ local function validIndex(body: unknown, initial: string): boolean
     local _, offset, size = body:find("^RF2 " .. initial .. " (%d+)\n")
     return offset ~= nil and size ~= nil and tonumber(size) == #body - offset and body:sub(-1) == "\n"
 end
-
 local function loadIndex(initial: string): string?
     if not initial:match("^[a-z123]$") then
         return nil
@@ -19545,7 +16557,6 @@ local function loadIndex(initial: string): string?
         return data
     end)
 end
-
 function imageCache.provider(provider: string, name: string): string?
     if type(getfenv().getcustomasset) ~= "function" or typeof(filesystem.isfile) ~= "function" then
         return nil
@@ -19565,7 +16576,6 @@ function imageCache.provider(provider: string, name: string): string?
         end)
     end)
 end
-
 -- Both hosted and local named icons require getcustomasset in every mode.
 local namedUris: { [string]: string } = {}
 function imageCache.named(file: string, builtin: boolean): string?
@@ -19589,11 +16599,9 @@ function imageCache.named(file: string, builtin: boolean): string?
     end
     return nil
 end
-
 local function avatarPath(userId: number): string
     return path.join(cacheFolder, "avatar_" .. tostring(userId) .. ".png")
 end
-
 local function decodeThumbnailUrl(body: string): string?
     local decodeOk, parsed = pcall(function()
         return variables.httpService:JSONDecode(body)
@@ -19601,25 +16609,20 @@ local function decodeThumbnailUrl(body: string): string?
     if not decodeOk or type(parsed) ~= "table" then
         return nil
     end
-
     local data = (parsed :: ThumbnailResponse).data
     if type(data) ~= "table" then
         return nil
     end
-
     local entry = data[1]
     if type(entry) ~= "table" then
         return nil
     end
-
     local thumbnail = entry :: ThumbnailEntry
     if thumbnail.state == "Completed" and type(thumbnail.imageUrl) == "string" then
         return thumbnail.imageUrl
     end
-
     return nil
 end
-
 local function fetchAvatar(userId: number): string?
     local cdnUrl: string? = nil
     for attempt = 1, 4 do
@@ -19643,15 +16646,12 @@ local function fetchAvatar(userId: number): string?
     if not cdnUrl then
         return nil
     end
-
     return cacheFile(avatarPath(userId), cdnUrl)
 end
-
 -- one fetch pipeline per user, and a miss is remembered for the session so the same
 -- broken avatar doesnt re-burn the retry loop on every call
 local pendingAvatars: { [number]: { AvatarCallback } } = {}
 local failedAvatars: { [number]: boolean } = {}
-
 -- onSettled(failed) fires once every background download has finished, with the count that never
 -- cached (a genuine failure), so callers can surface it without spamming per-icon.
 function imageCache.preload(onSettled: PreloadCallback?): (boolean, number)
@@ -19663,10 +16663,8 @@ function imageCache.preload(onSettled: PreloadCallback?): (boolean, number)
         end
         return false, manifestSize
     end
-
     local rewrites = imageCache.rewrites
     table.clear(rewrites) -- drop stale entries before remapping (no-op on the fixed built-in manifest)
-
     local function settle()
         if not onSettled then
             return
@@ -19679,7 +16677,6 @@ function imageCache.preload(onSettled: PreloadCallback?): (boolean, number)
         end
         onSettled(failed)
     end
-
     local pending, missing = 0, 0
     local spawning = true -- keep a synchronously-finishing download from settling mid-loop
     for id, url in manifest do
@@ -19712,25 +16709,20 @@ function imageCache.preload(onSettled: PreloadCallback?): (boolean, number)
             end)
         end
     end
-
     spawning = false
     if pending == 0 then
         settle()
     end
-
     return missing == 0, missing
 end
-
 function imageCache.avatar(userId: unknown, onReady: AvatarCallback?): string
     if type(userId) ~= "number" then
         return ""
     end
-
     -- no file API means no local avatar cache; secure mode just goes without the headshot
     if typeof(filesystem.isfile) ~= "function" then
         return ""
     end
-
     local filePath = avatarPath(userId)
     if filesystem.isfile(filePath) then
         local ok, uri = pcall(getfenv().getcustomasset, filePath)
@@ -19738,12 +16730,10 @@ function imageCache.avatar(userId: unknown, onReady: AvatarCallback?): string
             return uri
         end
     end
-
     -- this user already failed this session; dont spend another retry loop on them
     if failedAvatars[userId] then
         return ""
     end
-
     -- a fetch already in flight for this user takes our callback along instead of
     -- racing a duplicate pipeline
     local waiting = pendingAvatars[userId]
@@ -19753,7 +16743,6 @@ function imageCache.avatar(userId: unknown, onReady: AvatarCallback?): string
         end
         return ""
     end
-
     if onReady then
         pendingAvatars[userId] = { onReady }
         task.spawn(function()
@@ -19772,62 +16761,45 @@ function imageCache.avatar(userId: unknown, onReady: AvatarCallback?): string
             end
         end)
     end
-
     return ""
 end
-
 return imageCache
-
-
 end
-
 __ensureNode("Rayfield/utility/layouts")
 __factories["Rayfield/utility/layouts"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Where a window puts its tab selector, and every measurement that follows from it.
 -- "top" is the horizontal pill strip under the topbar. "sidebar" is a vertical rail down the
 -- left with the content in its own card. Anything that needs one of these numbers reads it
 -- from here, so the two layouts cant drift apart in a stray offset somewhere.
-
 local layouts = {}
-
 -- The same bar in both layouts: title and subtitle left, actions right.
 local topbarHeight = 64
-
 -- The strip hangs a pixel into the topbar's base, and the content starts a small gap below it.
 local tabStripTop = topbarHeight - 1
 local tabStripHeight = 38
 local tabStripGap = 3
-
 export type Mode = "top" | "sidebar"
-
 export type Layout = {
     mode: Mode,
-
     -- Everything above the content area. The elements frame is sized (1, -chromeHeight).
     topbarHeight: number,
     chromeHeight: number,
-
     -- Which way the pages slide as you change tab: across for a strip, up and down for a rail,
     -- so the movement always answers the selector.
     pageDirection: Enum.FillDirection,
-
     -- Bottom fade over the content: elements dissolve into the window as they scroll out.
     -- fadeCorners nil means the whole shape is rounded; a list rounds only those corners.
     fadeSize: UDim2,
     fadeTransparency: NumberSequence,
     fadeCorners: { string }?,
-
     -- top only
     tabStripTop: number?,
     tabStripHeight: number?,
-
     -- sidebar only
     railWidth: number?,
     railCollapsedWidth: number?,
@@ -19847,18 +16819,13 @@ export type Layout = {
     cardStrokeTransparency: NumberSequence?,
     cardCorners: { string }?,
 }
-
 layouts.top = {
     mode = "top" :: Mode,
-
     topbarHeight = topbarHeight,
     chromeHeight = tabStripTop + tabStripHeight + tabStripGap,
-
     tabStripTop = tabStripTop,
     tabStripHeight = tabStripHeight,
-
     pageDirection = Enum.FillDirection.Horizontal,
-
     -- the negative scale keeps the fade a touch shorter on a tall window, so it stays a hint
     -- of a fade rather than swallowing the last row
     fadeSize = UDim2.new(1, 0, -0.093, 100),
@@ -19869,13 +16836,10 @@ layouts.top = {
         NumberSequenceKeypoint.new(1, 1),
     }),
 } :: Layout
-
 layouts.sidebar = {
     mode = "sidebar" :: Mode,
-
     topbarHeight = topbarHeight,
     chromeHeight = topbarHeight,
-
     -- offset, not scale: element rows want a stable width, so a narrower window takes it out
     -- of the rail rather than shaving both sides proportionally.
     railWidth = 208,
@@ -19883,7 +16847,6 @@ layouts.sidebar = {
     -- difference between a usable content card and an unusable one on a phone.
     railCollapsedWidth = 64,
     railCollapseBelow = 589,
-
     rowHeight = 38,
     rowCornerRadius = 14,
     rowSpacing = 4,
@@ -19893,12 +16856,9 @@ layouts.sidebar = {
     rowPadding = 10,
     rowContentSpacing = 6,
     rowIconSize = 20,
-
     footerHeight = 60,
     avatarSize = 34,
-
     pageDirection = Enum.FillDirection.Vertical,
-
     cardTransparency = 0.98,
     cardStrokeRotation = 55,
     -- the card is tucked into the window's bottom-right corner, so it shares that radius and
@@ -19910,7 +16870,6 @@ layouts.sidebar = {
         NumberSequenceKeypoint.new(0.414, 0.985),
         NumberSequenceKeypoint.new(1, 1),
     }),
-
     fadeSize = UDim2.new(1, 0, 0, 55),
     fadeTransparency = NumberSequence.new({
         NumberSequenceKeypoint.new(0, 0),
@@ -19920,7 +16879,6 @@ layouts.sidebar = {
     -- only the corner it actually sits in; the rail holds the other side
     fadeCorners = { "BottomRightRadius" },
 } :: Layout
-
 -- Resolve whatever the dev passed to a layout. An unknown name warns through the caller's
 -- fallback rather than here, so this stays a pure lookup.
 function layouts.get(mode: unknown): Layout?
@@ -19931,7 +16889,6 @@ function layouts.get(mode: unknown): Layout?
     end
     return nil
 end
-
 -- How wide the rail reads at this window width. Titles need the room to be there; below that
 -- they cost more than they give, so the rail keeps the icons and drops them.
 function layouts.railWidthFor(layout: Layout, windowWidth: number): number
@@ -19944,21 +16901,15 @@ function layouts.railWidthFor(layout: Layout, windowWidth: number): number
     end
     return full
 end
-
 return layouts
-
-
 end
-
 __ensureNode("Rayfield/utility/locale")
 __factories["Rayfield/utility/locale"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Rayfield's localization core. Two kinds of copy pass through here: the library's own chrome
 -- (search placeholder, "Signed in as", the settings page, and so on) and whatever names a dev
 -- gives its elements. Both resolve the same way - the dev translator first, then the built-in
@@ -19967,37 +16918,29 @@ __factories["Rayfield/utility/locale"] = function(script, require)
 --
 -- Only strings wrapped in locale.t() are treated as copy. Element values, slider readouts,
 -- keybind keys and hex codes are data, not language, so they're deliberately left alone.
-
 local variables = require(script.Parent.variables)
 local log = require(script.Parent.log)
-
 local locale = {}
-
 export type LocaleToken = { [any]: string }
 export type Translator = (source: string, localeId: string) -> string?
 export type TranslationTables = { [string]: { [string]: string } }
-
 -- English is canonical: every wrapped string in src is written in it, so the source text is
 -- also its own lookup key. A new language is just a table keyed by those same source strings;
 -- any key it omits falls back to English on its own. Regional tables ("pt-br") win over the
 -- bare language ("pt") when both exist.
 locale.strings = {} :: TranslationTables
 -- ["fr"] = { ["Signed in as"] = "Connecte en tant que", ... },
-
 -- active locale id and the optional dev hook (source, localeId) -> string?. both start neutral,
 -- so with no setup at all everything renders in English.
 locale.current = "en"
 locale.translator = nil :: Translator?
-
 -- a wrapped string carries this tag as a key so Window:Create can tell copy apart from a plain
 -- value. property values are always Roblox datatypes or primitives, never plain tables, so the
 -- table-with-tag shape is unambiguous.
 local tokenTag = {}
-
 local function languageOf(id: string): string
     return string.match(id, "^(%a+)") or id
 end
-
 -- Wrap a string so it localizes. Returns the value untouched when there's nothing to translate
 -- (non-strings, empty) so callers can wrap unconditionally without special-casing nil names.
 function locale.t(source: unknown): unknown
@@ -20006,16 +16949,13 @@ function locale.t(source: unknown): unknown
     end
     return { [tokenTag] = source }
 end
-
 -- True for a value produced by locale.t that still carries a source string.
 function locale.isToken(value: unknown): boolean
     return type(value) == "table" and type((value :: { [any]: unknown })[tokenTag]) == "string"
 end
-
 function locale.sourceOf(token: LocaleToken): string
     return token[tokenTag]
 end
-
 -- Resolve a source string to the active locale: dev translator wins, then an exact-locale table,
 -- then the language-only table, then the source itself. The translator is pcall'd so a dev's bad
 -- hook can't take the UI down with it.
@@ -20023,27 +16963,22 @@ function locale.resolve(source: unknown): any
     if type(source) ~= "string" then
         return source
     end
-
     if locale.translator then
         local ok, translated = pcall(locale.translator, source, locale.current)
         if ok and type(translated) == "string" and translated ~= "" then
             return translated
         end
     end
-
     local exact = locale.strings[locale.current]
     if exact and exact[source] then
         return exact[source]
     end
-
     local language = locale.strings[languageOf(locale.current)]
     if language and language[source] then
         return language[source]
     end
-
     return source
 end
-
 -- Merge dev-supplied translation tables into the built-in set. Keyed by locale id (lowercased),
 -- each a map of source string -> translation. Merges rather than replaces, so repeated calls (or
 -- several windows) accumulate instead of clobbering. These sit alongside the library's own tables;
@@ -20073,14 +17008,12 @@ function locale.register(tables: TranslationTables?)
         end
     end
 end
-
 -- Point the active locale at `localeId` (lowercased), falling back to English when it isn't a
 -- usable string. Setting it alone touches nothing on screen; callers re-resolve their own labels.
 function locale.setActive(localeId: string?): string
     locale.current = if type(localeId) == "string" and localeId ~= "" then string.lower(localeId) else "en"
     return locale.current
 end
-
 -- The player's language from Roblox's locale id (e.g. "fr-fr"), lowercased and kept whole so a
 -- translator sees the exact region. resolve() narrows to the language part when it needs to.
 function locale.detect(): string
@@ -20090,182 +17023,134 @@ function locale.detect(): string
     end
     return "en"
 end
-
 return locale
-
-
 end
-
 __ensureNode("Rayfield/utility/lockable")
 __factories["Rayfield/utility/lockable"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Shared Lock/Unlock for tab elements. Call lockable(Class) once on the prototype.
 --
 -- A locked element does three things, and it needs all three: it dims so you can see it's out
 -- of reach, it stops taking input, and its callback won't fire. The last one is the important
 -- one - a lock that only greys the pixels is a lock that other libraries have shipped broken.
-
 local function lockable<T>(class: T): T
     local target = class :: any
-
     -- Lock it. `reason` is an optional line shown in place of the description while locked.
     function target:Lock(reason: string?)
         self._manualLock = true
         self._lockReason = reason
         self.window:_setElementLocked(self, true, reason)
     end
-
     function target:Unlock()
         self._manualLock = false
         self._lockReason = nil
         local disabled = self._enabled == false or self._conditionEnabled == false
         self.window:_setElementLocked(self, disabled, if disabled then "This element is locked." else nil)
     end
-
     function target:IsLocked(): boolean
         return self.locked == true
     end
-
     return class
 end
-
 return lockable
-
-
 end
-
 __ensureNode("Rayfield/utility/log")
 __factories["Rayfield/utility/log"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Rayfield's own console output. Silenced under secure mode so the library never announces
 -- itself through warn/print, both of which anti-cheats hook. The game's and the dev's own
 -- output are left alone; this only gags Rayfield.
-
 local runtime = require(script.Parent.runtime)
-
 local log = {}
-
 type SuppressPredicate = () -> boolean
-
 local function defaultSecureModeSource(): boolean
     return runtime.secureMode
 end
-
 local secureModeSource: SuppressPredicate = defaultSecureModeSource
 local suppressPredicate: SuppressPredicate? = nil
-
 -- variables.luau points this at its mutable secureMode once it loads; until then the
 -- runtime snapshot answers. nil restores the default.
 function log.setSecureModeSource(source: SuppressPredicate?)
     secureModeSource = if type(source) == "function" then source else defaultSecureModeSource
 end
-
 -- extra gag for embedders (the test runner uses this), layered over secure mode so
 -- loading variables never clobbers it. nil clears it.
 function log.setSuppressPredicate(predicate: SuppressPredicate?)
     suppressPredicate = if type(predicate) == "function" then predicate else nil
 end
-
 local function shouldSuppress(): boolean
     if suppressPredicate and suppressPredicate() then
         return true
     end
     return secureModeSource()
 end
-
 function log.warn(...)
     if shouldSuppress() then
         return
     end
     warn(...)
 end
-
 function log.print(...)
     if shouldSuppress() then
         return
     end
     print(...)
 end
-
 return log
-
-
 end
-
 __ensureNode("Rayfield/utility/moveable")
 __factories["Rayfield/utility/moveable"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Shared Move* methods for tab elements. Call moveable(Class) once on the prototype.
-
 local function moveable<T>(class: T): T
     local target = class :: any
-
     function target:MoveTo(index: number)
         self.tab:_moveElement(self, index)
     end
-
     function target:MoveToTop()
         self.tab:_moveElement(self, 1)
     end
-
     function target:MoveToBottom()
         self.tab:_moveElement(self, #self.tab.elements)
     end
-
     function target:MoveUp()
         local idx = table.find(self.tab.elements, self)
         if idx then
             self.tab:_moveElement(self, idx - 1)
         end
     end
-
     function target:MoveDown()
         local idx = table.find(self.tab.elements, self)
         if idx then
             self.tab:_moveElement(self, idx + 1)
         end
     end
-
     return class
 end
-
 return moveable
-
-
 end
-
 __ensureNode("Rayfield/utility/network")
 __factories["Rayfield/utility/network"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local network = {}
 network.__index = network
-
 export type RequestFn = (...any) -> any
-
 -- accepts the environment table from getfenv()
 function network.getRequestFn(env: any?): RequestFn?
     env = env or getfenv()
@@ -20275,21 +17160,15 @@ function network.getRequestFn(env: any?): RequestFn?
         or (env.syn and env.syn.request)
         or (env.fluxus and env.fluxus.request)
 end
-
 return network
-
-
 end
-
 __ensureNode("Rayfield/utility/odometer")
 __factories["Rayfield/utility/odometer"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Odometer readout: a number as a row of per-digit reels. Each digit is a clipped
 -- cell holding a strip of glyphs; changing it tweens the strip so the new digit
 -- rolls up from the bottom and the old one leaves the top. Non-digit characters
@@ -20299,18 +17178,14 @@ __factories["Rayfield/utility/odometer"] = function(script, require)
 -- text, not a monospaced counter, and the width tweens with the roll. Reconciles
 -- from the right so decimals/suffixes stay put as digits grow on the left. Cells are
 -- pooled and reused (hidden, never destroyed) so window:Create owns their cleanup.
-
 local variables = require(script.Parent.variables)
 local TextService = variables.textService
-
 local odometer = {}
 odometer.__index = odometer
-
 -- Two stacked copies of 0-9. A reel on digit d rests at strip Y = -d*H. Rolling up
 -- moves to higher indices; rolling down first jumps to the second copy (same glyph)
 -- so it can travel down without running past index 0.
 local stripLength = 20
-
 local function measure(font, size, text)
     local params = Instance.new("GetTextBoundsParams")
     params.Text = text
@@ -20320,7 +17195,6 @@ local function measure(font, size, text)
     local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
     return if ok then bounds else Vector2.new(size * 0.6, size)
 end
-
 -- Digit advances are the same for every odometer of a given font+size, but
 -- GetTextBoundsAsync yields, so measure the ten digits once per (font, size) and
 -- cache. Later odometers reuse the result and never touch TextService again.
@@ -20338,7 +17212,6 @@ local function digitMetrics(font, size)
     if cached then
         return cached
     end
-
     local advance, maxWidth = {}, 0
     for d = 0, 9 do
         local w = math.ceil(measure(font, size, tostring(d)).X)
@@ -20351,7 +17224,6 @@ local function digitMetrics(font, size)
     metricsCache[key] = cached
     return cached
 end
-
 -- window   : owning Window (for :Create, theming + cleanup)
 -- container: Frame the row lives in; the odometer lays its cells out inside it
 -- opts     : { textSize, alignment (Enum.HorizontalAlignment), transparency, duration }
@@ -20366,37 +17238,29 @@ function odometer.new(window, container, opts)
         slots = {}, -- [indexFromRight] = { reel = reelData?, static = label? }
         length = 0, -- how many slots are currently shown
     }, odometer)
-
     self.roll = TweenInfo.new(self.duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
     -- Cells sit above the container so the digits never get hidden by it under Global
     -- ZIndexBehavior, wherever the container itself is stacked (floored at the old default).
     self.zIndex = math.max(container.ZIndex + 1, 6)
-
     -- Height tracks the text size (not the taller text-bounds height) so the readout
     -- keeps a plain-label footprint; neighbour digits sit one cell away, outside the clip.
     self.height = math.ceil(self.textSize)
-
     -- Natural advance per digit (includes side bearings), plus the widest: the
     -- scrolling strip uses the widest so no glyph clips mid-roll, while each clip
     -- cell uses its own digit's advance.
     local metrics = digitMetrics(window.theme.Font, self.textSize)
     self.advance = metrics.advance
     self.maxWidth = metrics.maxWidth
-
     window:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         HorizontalAlignment = opts.alignment or Enum.HorizontalAlignment.Left,
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 0),
-
         Parent = container,
     })
-
     return self
 end
-
 -- Lazily build (or fetch) the reel for a slot: a clipped cell + a fixed-width
 -- strip of 20 themed digit labels, centred so the visible glyph sits in the
 -- middle of the (variable-width) cell.
@@ -20405,7 +17269,6 @@ function odometer:_reel(index)
     if slot.reel then
         return slot.reel
     end
-
     local cell = self.window:Create("Frame", {
         Name = "Reel",
         Size = UDim2.fromOffset(self.maxWidth, self.height),
@@ -20413,10 +17276,8 @@ function odometer:_reel(index)
         BorderSizePixel = 0,
         ClipsDescendants = true,
         ZIndex = self.zIndex,
-
         Parent = self.container,
     })
-
     local strip = self.window:Create("Frame", {
         Size = UDim2.fromOffset(self.maxWidth, self.height),
         AnchorPoint = Vector2.new(0.5, 0), -- centred horizontally in the cell
@@ -20424,10 +17285,8 @@ function odometer:_reel(index)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = self.zIndex,
-
         Parent = cell,
     })
-
     for i = 0, stripLength - 1 do
         self.window:Create("TextLabel", {
             Text = tostring(i % 10),
@@ -20440,16 +17299,13 @@ function odometer:_reel(index)
             TextYAlignment = Enum.TextYAlignment.Center,
             TextTransparency = self.transparency,
             ZIndex = self.zIndex,
-
             Parent = strip,
         }, { TextColor3 = "ContentColor", FontFace = "Font" })
     end
-
     local reel = { cell = cell, strip = strip, digit = 0, target = 0, stripTween = nil, sizeTween = nil }
     slot.reel = reel
     return reel
 end
-
 -- Fetch/build the static (separator/letter) label for a slot. Statics hug their
 -- own glyph width so separators/suffixes space naturally.
 function odometer:_static(index)
@@ -20457,7 +17313,6 @@ function odometer:_static(index)
     if slot.static then
         return slot.static
     end
-
     local label = self.window:Create("TextLabel", {
         Name = "Static",
         Size = UDim2.fromOffset(0, self.height),
@@ -20469,14 +17324,11 @@ function odometer:_static(index)
         TextYAlignment = Enum.TextYAlignment.Center,
         TextTransparency = self.transparency,
         ZIndex = self.zIndex,
-
         Parent = self.container,
     }, { TextColor3 = "ContentColor", FontFace = "Font" })
-
     slot.static = label
     return label
 end
-
 local function stopReel(reel)
     if reel.stripTween then
         reel.stripTween:Cancel()
@@ -20487,7 +17339,6 @@ local function stopReel(reel)
         reel.sizeTween = nil
     end
 end
-
 function odometer:_reelSnap(reel, digit)
     stopReel(reel)
     reel.cell.Size = UDim2.fromOffset(self.advance[digit], self.height)
@@ -20495,18 +17346,15 @@ function odometer:_reelSnap(reel, digit)
     reel.digit = digit
     reel.target = digit
 end
-
 function odometer:_reelRoll(reel, digit, up)
     -- Finalise any in-flight roll so we start from a clean resting digit.
     if reel.stripTween or reel.sizeTween then
         self:_reelSnap(reel, reel.target)
     end
-
     local a = reel.digit
     if a == digit then
         return
     end
-
     local startIndex, targetIndex
     if up then
         startIndex = a
@@ -20515,10 +17363,8 @@ function odometer:_reelRoll(reel, digit, up)
         startIndex = a + 10 -- jump to 2nd copy (same glyph) to travel downward
         targetIndex = startIndex - (a - digit) % 10
     end
-
     reel.strip.Position = UDim2.new(0.5, 0, 0, -startIndex * self.height)
     reel.target = digit
-
     -- Roll the strip vertically and reflow the cell to the new digit's width together.
     local stripTween = variables.tweenService:Create(reel.strip, self.roll, {
         Position = UDim2.new(0.5, 0, 0, -targetIndex * self.height),
@@ -20537,7 +17383,6 @@ function odometer:_reelRoll(reel, digit, up)
     sizeTween:Play()
     reel.digit = digit
 end
-
 -- Show a slot as a digit; hide its static twin. A cell coming back from hidden
 -- (the number grew past this column earlier, e.g. 100 -> 99 -> 100) snaps rather
 -- than rolling from whatever stale digit it last held.
@@ -20555,7 +17400,6 @@ function odometer:_putDigit(index, digit, up, animate)
         self:_reelSnap(reel, digit)
     end
 end
-
 -- Show a slot as a static char; hide its reel twin.
 function odometer:_putStatic(index, char)
     local label = self:_static(index)
@@ -20570,7 +17414,6 @@ function odometer:_putStatic(index, char)
         self.slots[index].reel.cell.Visible = false
     end
 end
-
 function odometer:_hide(index)
     local slot = self.slots[index]
     if not slot then
@@ -20583,25 +17426,21 @@ function odometer:_hide(index)
         slot.static.Visible = false
     end
 end
-
 -- Core: render `text`, animating digit changes when `animate` and rolling in the
 -- direction implied by `up` (value increased vs decreased).
 function odometer:_render(text, animate, up)
     text = tostring(text)
-
     -- skip the reconcile when unchanged; snap() runs every drag frame
     if text == self._lastText then
         return
     end
     self._lastText = text
-
     -- Split into whole UTF-8 characters, not bytes: a suffix like "°" is two
     -- bytes and string.sub would tear it into invalid halves (rendered as tofu).
     local chars = {}
     for _, code in utf8.codes(text) do
         table.insert(chars, utf8.char(code))
     end
-
     local n = #chars
     for i = 0, math.max(n, self.length) - 1 do
         self.slots[i] = self.slots[i] or {}
@@ -20618,17 +17457,14 @@ function odometer:_render(text, animate, up)
     end
     self.length = n
 end
-
 -- Roll to `text` (digits animate, direction from `up`).
 function odometer:to(text, up)
     self:_render(text, true, up)
 end
-
 -- Set `text` instantly (no roll).
 function odometer:snap(text)
     self:_render(text, false, true)
 end
-
 -- Fade every current label toward `target` transparency, and remember it so
 -- lazily-created cells come in at the same level. Mirrors Window:_reveal.
 function odometer:reveal(target, animate, info)
@@ -20646,60 +17482,43 @@ function odometer:reveal(target, animate, info)
         end
     end
 end
-
 return odometer
-
-
 end
-
 __ensureNode("Rayfield/utility/ordering")
 __factories["Rayfield/utility/ordering"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Shared layout ordering. Tabs and groups both space children by tens so a descriptor can
 -- slot in right after its element (order + 1) without colliding with the next one.
-
 type OrderedElement = {
     main: GuiObject,
     descriptor: { main: GuiObject }?,
 }
-
 local function assignOrder(element: OrderedElement, order: number)
     element.main.LayoutOrder = order
     if element.descriptor then
         element.descriptor.main.LayoutOrder = order + 1
     end
 end
-
 return assignOrder
-
-
 end
-
 __ensureNode("Rayfield/utility/path")
 __factories["Rayfield/utility/path"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local path = {}
-
 function path.join(basePath: string, childPath: string?): string
     if not childPath or childPath == "" then
         return basePath
     end
-
     return basePath .. "/" .. childPath
 end
-
 -- Removing a character can expose a fresh "..", so every sanitizer drops the illegal
 -- characters first and only then walks the dots out, repeating until nothing changes.
 -- ".:./.:./x" is the case that motivates it: the dots are inert until the colons go.
@@ -20711,7 +17530,6 @@ local function stripTraversal(text: string): string
     until text == previous
     return text
 end
-
 -- strips drive letters and leading slashes too, so a folder name can never escape the
 -- executors workspace on its own
 function path.sanitizeFolder(value: unknown): string
@@ -20719,18 +17537,15 @@ function path.sanitizeFolder(value: unknown): string
     text = stripTraversal(text):gsub("/+", "/")
     return (text:gsub("^/+", ""))
 end
-
 -- also drops the characters Windows refuses in filenames, so a window named
 -- "MyHub: S3" still writes instead of failing on every save
 function path.sanitizeFile(value: unknown): string
     local text = tostring(value):gsub("[/\\]", ""):gsub('[:<>"|?*%c]', "")
     return stripTraversal(text)
 end
-
 function path.basename(value: unknown): string
     return tostring(value):match("[^/\\]+$") or tostring(value)
 end
-
 function path.stripExtension(value: unknown, extension: string?): string
     if extension and extension ~= "" then
         local text = tostring(value)
@@ -20739,30 +17554,21 @@ function path.stripExtension(value: unknown, extension: string?): string
         end
         return text
     end
-
     local base = tostring(value):match("^(.+)%.%w+$")
     return base or tostring(value)
 end
-
 return path
-
-
 end
-
 __ensureNode("Rayfield/utility/persistence")
 __factories["Rayfield/utility/persistence"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local persistence = {}
-
 local config = require(script.Parent.persistenceConfig)
 local settings = require(script.Parent.persistenceSettings)
-
 persistence.getPath = config.getPath
 persistence.exists = config.exists
 persistence.save = config.save
@@ -20773,30 +17579,22 @@ persistence.delete = config.delete
 persistence.getSettingsPath = settings.getSettingsPath
 persistence.saveSettings = settings.saveSettings
 persistence.loadSettings = settings.loadSettings
-
 return persistence
-
-
 end
-
 __ensureNode("Rayfield/utility/persistenceConfig")
 __factories["Rayfield/utility/persistenceConfig"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.variables)
 local filesystem = require(script.Parent.filesystem)
 local log = require(script.Parent.log)
 local path = require(script.Parent.path)
 local paths = require(script.Parent.persistencePaths)
 local atomic = require(script.Parent.persistenceWrite)
-
 local persistenceConfig = {}
-
 type PersistedControl = {
     value: unknown,
     flag: string?,
@@ -20805,7 +17603,6 @@ type PersistedControl = {
     _deserialize: ((PersistedControl, unknown) -> ())?,
     Set: (PersistedControl, unknown) -> (),
 }
-
 type ConfigWindow = {
     controls: { [string]: PersistedControl },
     configuration: {
@@ -20817,11 +17614,9 @@ type ConfigWindow = {
     _loadedConfig: { [string]: unknown }?,
     _loadedConfigPath: string?,
 }
-
 function persistenceConfig.getPath(window: ConfigWindow, name: unknown?): (string?, string?)
     return paths.getConfigPath(window, name)
 end
-
 -- Use the same resolved path as save, including names missing from listfiles.
 -- An inconclusive check must never silently overwrite a file.
 function persistenceConfig.exists(window: ConfigWindow, name: string): boolean?
@@ -20840,19 +17635,16 @@ function persistenceConfig.exists(window: ConfigWindow, name: string): boolean?
     end
     return false
 end
-
 function persistenceConfig.save(window: ConfigWindow, name: unknown?): boolean
     local dir, fullPath = persistenceConfig.getPath(window, name)
     if not dir or not fullPath then
         log.warn("Rayfield: configuration name '" .. tostring(name) .. "' has no usable characters")
         return false
     end
-
     -- no file API on this executor: nowhere to save, degrade as quietly as load does
     if typeof(filesystem.writefile) ~= "function" then
         return false
     end
-
     local flags: { [string]: unknown } = {}
     for flag, control in window.controls do
         local ok, value = pcall(function()
@@ -20868,7 +17660,6 @@ function persistenceConfig.save(window: ConfigWindow, name: unknown?): boolean
             log.warn("Rayfield: Failed to serialize flag '" .. tostring(flag) .. "' - " .. tostring(value))
         end
     end
-
     -- carry forward saved values whose elements aren't built yet; without this an early
     -- autosave would permanently drop a late element's saved value. only into the file they
     -- came from though, or Load("A") then Save("B") would smuggle A's flags into B.
@@ -20880,22 +17671,18 @@ function persistenceConfig.save(window: ConfigWindow, name: unknown?): boolean
             end
         end
     end
-
     local encodeSuccess, encoded = pcall(variables.httpService.JSONEncode, variables.httpService, flags)
     if not encodeSuccess then
         log.warn("Rayfield: Failed to encode configuration - " .. tostring(encoded))
         return false
     end
-
     local ok, err = pcall(function()
         atomic.write(dir, fullPath, encoded)
     end)
-
     if not ok then
         log.warn("Rayfield: Failed to save configuration - " .. tostring(err))
         return false
     end
-
     -- the file we just wrote is now the truth, so later carry-forwards use current values,
     -- not the ones from load time; without this an element torn down after a change would
     -- have its old value written back by the next autosave
@@ -20903,33 +17690,26 @@ function persistenceConfig.save(window: ConfigWindow, name: unknown?): boolean
         window._loadedConfig = flags
         window._loadedConfigPath = fullPath
     end
-
     return true
 end
-
 -- Decode a saved config. Also hands back the raw text, so a file that read fine but isn't a
 -- config can be backed up.
 local function decodeFile(fullPath: string): ({ [string]: unknown }?, string?)
     if not filesystem.isfile(fullPath) then
         return nil, nil
     end
-
     local readOk, contents = pcall(filesystem.readfile, fullPath)
     if not readOk or type(contents) ~= "string" then
         log.warn("Rayfield: Failed to read configuration file")
         return nil, nil
     end
-
     local decodeOk, parsed = pcall(variables.httpService.JSONDecode, variables.httpService, contents)
-
     -- a scalar root is valid JSON but not a config, so it resets like any other bad file
     if not decodeOk or type(parsed) ~= "table" then
         return nil, contents
     end
-
     return parsed :: { [string]: unknown }, contents
 end
-
 -- Every corrupt file gets its own backup. Reusing one name would let a second corruption
 -- destroy the salvageable data the first backup exists to keep.
 local function backupPathFor(fullPath: string): string
@@ -20946,21 +17726,17 @@ local function backupPathFor(fullPath: string): string
     end
     return candidate
 end
-
 function persistenceConfig.load(window: ConfigWindow, name: unknown?): boolean
     local dir, fullPath = persistenceConfig.getPath(window, name)
     if not dir or not fullPath then
         log.warn("Rayfield: configuration name '" .. tostring(name) .. "' has no usable characters")
         return false
     end
-
     -- no file API on this executor: nothing to load, degrade quietly
     if typeof(filesystem.isfile) ~= "function" then
         return false
     end
-
     local parsedFlags, raw = decodeFile(fullPath)
-
     -- a save that died mid-overwrite leaves its whole copy parked beside the wreck, so take
     -- that instead. only when the real file is really there, or a deleted config could come back.
     if not parsedFlags and raw then
@@ -20971,7 +17747,6 @@ function persistenceConfig.load(window: ConfigWindow, name: unknown?): boolean
             pcall(atomic.restore, fullPath, parkedRaw)
         end
     end
-
     if not parsedFlags then
         if raw then
             log.warn("Rayfield: Configuration file has an invalid format, backing up and resetting")
@@ -20984,7 +17759,6 @@ function persistenceConfig.load(window: ConfigWindow, name: unknown?): boolean
         end
         return false
     end
-
     local flags = parsedFlags :: { [string]: unknown }
     local wasLoading = window._loading
     window._loading = true
@@ -21000,16 +17774,13 @@ function persistenceConfig.load(window: ConfigWindow, name: unknown?): boolean
     if not applyOk then
         log.warn("Rayfield: Failed to apply configuration - " .. tostring(applyErr))
     end
-
     -- kept so elements built after this load can still restore themselves (see
     -- Window:_restoreLate). without it a late element shows its default and the next
     -- autosave writes that default over the saved value.
     window._loadedConfig = flags
     window._loadedConfigPath = fullPath
-
     return true
 end
-
 -- restore one control from a decoded config. callers own the window._loading guard.
 function persistenceConfig.applyTo(control: PersistedControl, value: unknown)
     if value == nil and not control._canBeNil then
@@ -21027,10 +17798,8 @@ function persistenceConfig.applyTo(control: PersistedControl, value: unknown)
         log.warn("Rayfield: Failed to restore flag '" .. tostring(control.flag) .. "' - " .. tostring(err))
     end
 end
-
 function persistenceConfig.list(window: ConfigWindow): { string }
     local dir = persistenceConfig.getPath(window)
-
     local names: { string } = {}
     -- the no-name path always resolves; the guard just narrows the type
     if not dir then
@@ -21040,7 +17809,6 @@ function persistenceConfig.list(window: ConfigWindow): { string }
     if not ok or type(files) ~= "table" then
         return names
     end
-
     for _, filePath in files do
         local file = path.basename(filePath)
         -- listfiles returns folders and anything else in the dir; only our own configs are
@@ -21052,16 +17820,13 @@ function persistenceConfig.list(window: ConfigWindow): { string }
             end
         end
     end
-
     table.sort(names)
     return names
 end
-
 function persistenceConfig.delete(window: ConfigWindow, name: unknown): boolean
     if type(name) ~= "string" or name == "" then
         return false
     end
-
     local _, fullPath = persistenceConfig.getPath(window, name)
     if not fullPath then
         return false
@@ -21069,32 +17834,22 @@ function persistenceConfig.delete(window: ConfigWindow, name: unknown): boolean
     if typeof(filesystem.isfile) ~= "function" or not filesystem.isfile(fullPath) then
         return false
     end
-
     -- take the parked copy with it, or a later load could resurrect what was just deleted
     pcall(filesystem.delfile, atomic.tempPathFor(fullPath))
-
     return (pcall(filesystem.delfile, fullPath))
 end
-
 return persistenceConfig
-
-
 end
-
 __ensureNode("Rayfield/utility/persistencePaths")
 __factories["Rayfield/utility/persistencePaths"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.variables)
 local path = require(script.Parent.path)
-
 local paths = {}
-
 type ConfigWindow = {
     configuration: {
         fileName: string?,
@@ -21102,7 +17857,6 @@ type ConfigWindow = {
     },
     name: string,
 }
-
 function paths.getConfigPath(window: ConfigWindow, name: unknown?): (string?, string?)
     local dir = variables.fileSystemManager:getPath("Configurations")
     if window.configuration.customFolder then
@@ -21126,34 +17880,25 @@ function paths.getConfigPath(window: ConfigWindow, name: unknown?): (string?, st
     end
     return dir, path.join(dir, safe .. ".rfld")
 end
-
 function paths.getSettingsPath(): (string, string)
     local dir = variables.fileSystemManager:getPath("Settings")
     return dir, path.join(dir, "rayfield.rfld")
 end
-
 return paths
-
-
 end
-
 __ensureNode("Rayfield/utility/persistenceSettings")
 __factories["Rayfield/utility/persistenceSettings"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.variables)
 local filesystem = require(script.Parent.filesystem)
 local paths = require(script.Parent.persistencePaths)
 local atomic = require(script.Parent.persistenceWrite)
 local enums = require(script.Parent.enums)
-
 local persistenceSettings = {}
-
 type SettingsWindow = {
     settings: {
         toggleKeybind: EnumItem,
@@ -21163,10 +17908,9 @@ type SettingsWindow = {
         haptics: boolean,
         reducedMotion: boolean,
         showProfile: boolean,
-        usageAnalytics: boolean,
+        usageAnalyticsOptIn: boolean,
     },
 }
-
 type DecodedSettings = {
     toggleKeybind: { [number]: unknown }?,
     mouseOverride: unknown?,
@@ -21175,16 +17919,13 @@ type DecodedSettings = {
     haptics: unknown?,
     reducedMotion: unknown?,
     showProfile: unknown?,
-    usageAnalytics: unknown?,
+    usageAnalyticsOptIn: unknown?,
 }
-
 function persistenceSettings.getSettingsPath(): (string, string)
     return paths.getSettingsPath()
 end
-
 function persistenceSettings.saveSettings(window: SettingsWindow): boolean
     local dir, fullPath = persistenceSettings.getSettingsPath()
-
     local data: { [string]: unknown } = {
         toggleKeybind = {
             tostring(window.settings.toggleKeybind.EnumType),
@@ -21196,23 +17937,18 @@ function persistenceSettings.saveSettings(window: SettingsWindow): boolean
         haptics = window.settings.haptics,
         reducedMotion = window.settings.reducedMotion,
         showProfile = window.settings.showProfile,
-        usageAnalytics = window.settings.usageAnalytics,
+        usageAnalyticsOptIn = window.settings.usageAnalytics,
     }
-
     local ok, encoded = pcall(variables.httpService.JSONEncode, variables.httpService, data)
     if not ok then
         return false
     end
-
     local writeOk = pcall(atomic.write, dir, fullPath, encoded)
-
     if not writeOk then
         return false
     end
-
     return true
 end
-
 -- Decode the settings file. Also hands back the raw text, so a parked copy can be put back.
 local function decodeFile(fullPath: string): (DecodedSettings?, string?, boolean)
     local fileExists = false
@@ -21222,26 +17958,20 @@ local function decodeFile(fullPath: string): (DecodedSettings?, string?, boolean
     if not fileExists then
         return nil, nil, checked
     end
-
     local readOk, contents = pcall(filesystem.readfile, fullPath)
     if not readOk or type(contents) ~= "string" then
         return nil, nil, false
     end
-
     local decodeOk, parsed = pcall(variables.httpService.JSONDecode, variables.httpService, contents)
     -- JSONDecode happily returns scalars; a corrupt file must not brick CreateWindow
     if not decodeOk or type(parsed) ~= "table" then
         return nil, contents, true
     end
-
     return parsed :: DecodedSettings, contents, true
 end
-
 function persistenceSettings.loadSettings(window: SettingsWindow): boolean
     local _, fullPath = persistenceSettings.getSettingsPath()
-
     local settings, _, canRecover = decodeFile(fullPath)
-
     -- a save that died mid-overwrite leaves its whole copy parked beside the wreck, so take that
     if not settings and canRecover then
         local parked, parkedRaw = decodeFile(atomic.tempPathFor(fullPath))
@@ -21251,11 +17981,9 @@ function persistenceSettings.loadSettings(window: SettingsWindow): boolean
             pcall(atomic.restore, fullPath, parkedRaw)
         end
     end
-
     if not settings then
         return false
     end
-
     if settings.toggleKeybind then
         pcall(function()
             local enumName = tostring(settings.toggleKeybind[1]):gsub("^Enum%.", "")
@@ -21268,100 +17996,74 @@ function persistenceSettings.loadSettings(window: SettingsWindow): boolean
             end
         end)
     end
-
     if type(settings.mouseOverride) == "boolean" then
         window.settings.mouseOverride = settings.mouseOverride
     end
-
     if type(settings.keepOnScreen) == "boolean" then
         window.settings.keepOnScreen = settings.keepOnScreen
     end
-
     if type(settings.welcomeToast) == "boolean" then
         window.settings.welcomeToast = settings.welcomeToast
     end
-
     if type(settings.reducedMotion) == "boolean" then
         window.settings.reducedMotion = settings.reducedMotion
     end
-
     if type(settings.haptics) == "boolean" then
         window.settings.haptics = settings.haptics
     end
-
     if type(settings.showProfile) == "boolean" then
         window.settings.showProfile = settings.showProfile
     end
-    if type(settings.usageAnalytics) == "boolean" then
-        window.settings.usageAnalytics = settings.usageAnalytics
+    -- Not the old usageAnalytics key: earlier builds saved its "on" default without the player choosing it
+    if type(settings.usageAnalyticsOptIn) == "boolean" then
+        window.settings.usageAnalytics = settings.usageAnalyticsOptIn
     end
-
     return true
 end
-
 return persistenceSettings
-
-
 end
-
 __ensureNode("Rayfield/utility/persistenceWrite")
 __factories["Rayfield/utility/persistenceWrite"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Crash-safe writes for the persistence layer.
-
 local filesystem = require(script.Parent.filesystem)
-
 local persistenceWrite = {}
-
 local parkedExtension = ".saving"
-
 -- Where a save parks its new copy while it works.
 function persistenceWrite.tempPathFor(fullPath: string): string
     return fullPath .. parkedExtension
 end
-
 function persistenceWrite.writeVerified(path: string, contents: string)
     filesystem.writefile(path, contents)
     if filesystem.readfile(path) ~= contents then
         error("file did not write cleanly")
     end
 end
-
 -- Recovery starts here. Rewriting the parked copy could destroy the only intact file.
 function persistenceWrite.restore(fullPath: string, contents: string)
     persistenceWrite.writeVerified(fullPath, contents)
     pcall(filesystem.delfile, persistenceWrite.tempPathFor(fullPath))
 end
-
 function persistenceWrite.write(dir: string, fullPath: string, contents: string)
     filesystem.ensureDir(dir)
     persistenceWrite.writeVerified(persistenceWrite.tempPathFor(fullPath), contents)
     persistenceWrite.restore(fullPath, contents)
 end
-
 return persistenceWrite
-
-
 end
-
 __ensureNode("Rayfield/utility/pointerDrag")
 __factories["Rayfield/utility/pointerDrag"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.variables)
 local inputService = variables.userInputService
-
 -- Only the active control needs release and focus listeners. Element removal
 -- disconnects the group through the same _dragConnection as a normal release.
 return function(owner, input, update, checkMouseButton)
@@ -21374,7 +18076,6 @@ return function(owner, input, update, checkMouseButton)
         end
         table.clear(connections)
     end
-
     owner._dragConnection = drag
     local function finish()
         if owner._dragConnection ~= drag then
@@ -21387,7 +18088,6 @@ return function(owner, input, update, checkMouseButton)
         end
         owner:_endDrag()
     end
-
     connections[1] = inputService.InputEnded:Connect(function(ended)
         if ended == input or (not touch and ended.UserInputType == Enum.UserInputType.MouseButton1) then
             finish()
@@ -21412,21 +18112,15 @@ return function(owner, input, update, checkMouseButton)
     end)
     update(owner, if touch then input.Position else nil)
 end
-
-
 end
-
 __ensureNode("Rayfield/utility/runtime")
 __factories["Rayfield/utility/runtime"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local services = require(script.Parent.services)
-
 export type RuntimeState = {
     secureMode: boolean,
     coreGui: CoreGui,
@@ -21442,9 +18136,7 @@ export type RuntimeState = {
     localizationService: LocalizationService,
     guiContainer: Instance,
 }
-
 local runtime = {} :: RuntimeState
-
 runtime.secureMode = (function()
     -- getgenv lives in the executor's script environment, not _G, same as gethui below
     if typeof(getgenv) ~= "function" then
@@ -21455,7 +18147,6 @@ runtime.secureMode = (function()
     end)
     return ok and val == true
 end)()
-
 runtime.coreGui = services.getService("CoreGui") :: CoreGui
 runtime.workspace = services.getService("Workspace") :: Workspace -- read for CurrentCamera
 runtime.runService = services.getService("RunService") :: RunService
@@ -21485,55 +18176,39 @@ runtime.guiContainer = (function(): Instance
     end
     return runtime.coreGui
 end)()
-
 return runtime
-
-
 end
-
 __ensureNode("Rayfield/utility/services")
 __factories["Rayfield/utility/services"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local services = {}
-
 function services.getService(name)
     local service = game:GetService(name)
     return if cloneref then cloneref(service) else service
 end
-
 return services
-
-
 end
-
 __ensureNode("Rayfield/utility/sia")
 __factories["Rayfield/utility/sia"] = function(script, require)
 --!nocheck
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- SIA, bundled. The source is SiriusSoftwareLtd/sia
 -- client/sia.luau: change it there and copy it here (not checked:
 -- executor globals such as request and identifyexecutor are untyped).
-
 --[[
 	SIA client core (docs/design.md, The client module).
-
 	Counts what a script's players do, in memory, and sends it in small
 	batches: one as the run starts, one shortly after, then every five
 	minutes, and one when the window closes or the player teleports. Nothing here may slow the
 	script or break it: every call is pcall-wrapped and never yields the
 	caller's thread, and a failed send is dropped, never retried.
-
 	A library (Rayfield Gen1, Gen2) drives it through:
 		local sia = SIA.new({ token, lib, libVersion, script = { id, token, name } })
 		local id = sia:element(kind, label, tab)   -- an element exists
@@ -21548,18 +18223,15 @@ __factories["Rayfield/utility/sia"] = function(script, require)
 		sia:error(id)                              -- a callback errored
 		sia:track(name)                            -- the author's own event
 		sia:disable()                              -- the player turned it off
-
 	Never sent: player names, display names or typed text. The window title,
 	element labels and tab names go with player names, rich text and numbers
 	taken out (numbers stay in the title), and kick messages only as a
 	template. The Roblox user id goes over HTTPS and is turned into an
 	anonymous id on the server, which never stores the number.
 ]]
-
 local ENDPOINT = "https://sia.sirius.menu"
 local FORMAT = 1
 local MAX_ORDERED = 50
-
 local function service(name)
     local s = game:GetService(name)
     return if cloneref then cloneref(s) else s
@@ -21570,7 +18242,6 @@ local GuiService = service("GuiService")
 local HttpService = service("HttpService")
 local RunService = service("RunService")
 local Workspace = service("Workspace")
-
 -- The game never sees SIA: every service and object it reads or connects to goes through
 -- cloneref first, every callback and call into the game runs inside pcall, nothing is
 -- printed and no instance is made. Requests go through the executor's own request function.
@@ -21586,13 +18257,11 @@ local function connect(signal, fn)
         pcall(fn, ...)
     end)
 end
-
 local httpRequest = (syn and syn.request)
     or (fluxus and fluxus.request)
     or (http and http.request)
     or http_request
     or request
-
 -- ── Small hashes (FNV-1a), for ids and fingerprints, never for secrets ──────────
 local function fnv(s, seed)
     local h = seed or 0x811C9DC5
@@ -21615,7 +18284,6 @@ local function shortId(s)
     until n == 0
     return out
 end
-
 -- ── Labels become categories here; the words never leave ───────────────────────
 local CATEGORY_WORDS = {
     { "silentaim", { "silent aim", "silentaim" } },
@@ -21651,7 +18319,6 @@ local function categoryOf(label)
     end
     return "misc"
 end
-
 -- ── Device, worked out once ─────────────────────────────────────────────────────
 local function device()
     local platform, input = "computer", "keyboard"
@@ -21686,7 +18353,6 @@ local function device()
     end)
     return { platform, input, screen, quality, locale, offset }
 end
-
 -- ── Kick reasons, made safe here (names and numbers out) ──────────────────────
 -- Player names in the server, longest first, swapped for <player>.
 local function withoutNames(text)
@@ -21707,7 +18373,6 @@ local function withoutNames(text)
     end)
     return text
 end
-
 -- An element or tab name as sent: the script's own words, with rich text tags, player names
 -- and numbers taken out, so a label like "Welcome, Name" or "Coins: 1200" carries nothing personal.
 local function cleanLabel(label, max)
@@ -21718,7 +18383,6 @@ local function cleanLabel(label, max)
     text = string.match(text, "^%s*(.-)%s*$") or ""
     return string.sub(text, 1, max or 60)
 end
-
 local function kickTemplate(message)
     local text = withoutNames(tostring(message or ""))
     text = string.gsub(text, "%d+", "#")
@@ -21750,11 +18414,9 @@ local function kickTemplate(message)
     end
     return text, category, hash16(l)
 end
-
 -- ── The instance ────────────────────────────────────────────────────────────────
 local SIA = {}
 SIA.__index = SIA
-
 local function randomHex(n)
     local t = {}
     for i = 1, n do
@@ -21762,7 +18424,6 @@ local function randomHex(n)
     end
     return table.concat(t)
 end
-
 function SIA.new(opts)
     local self = setmetatable({}, SIA)
     self._token = opts.token
@@ -21807,7 +18468,6 @@ function SIA.new(opts)
     end
     return self
 end
-
 function SIA:_apply(cfg)
     if type(cfg) ~= "table" or cfg.on == false then
         self._disabled = true
@@ -21817,7 +18477,6 @@ function SIA:_apply(cfg)
     self._detail = math.random() < (tonumber(cfg.detail) or 0.1)
     return true
 end
-
 function SIA:_start_()
     if not self._config then
         local cfg
@@ -21876,7 +18535,6 @@ function SIA:_start_()
         self:_waitFor(tonumber(cfg.every) or 300)
     end
 end
-
 -- Waits up to `seconds`, waking every few to stop early once the run is off or closed, so a
 -- disabled client lets go of its thread instead of sleeping out a five-minute wait.
 -- Whether this run reports past its first batch (config "sample"); one outside it is marked
@@ -21889,7 +18547,6 @@ function SIA:_inSample()
     end
     return not self._countOnly
 end
-
 -- A run counts the moment it starts (owner, 9 Nov 2026): a first, small batch goes now,
 -- before any wait, so a player who leaves within seconds is still counted. The config can
 -- turn it off ("start": false).
@@ -21898,7 +18555,6 @@ function SIA:_startBatch()
         self:_flush(false)
     end
 end
-
 function SIA:_waitFor(seconds)
     local left = seconds
     while left > 0 and not self._disabled and not self._session.closed do
@@ -21907,14 +18563,12 @@ function SIA:_waitFor(seconds)
         left -= step
     end
 end
-
 function SIA:_viewStop()
     if self._session.viewSince then
         self._session.inView += os.clock() - self._session.viewSince
         self._session.viewSince = nil
     end
 end
-
 -- Five seconds of frame times into two numbers: no table made per frame.
 function SIA:_sampleFrames()
     pcall(function()
@@ -21930,14 +18584,12 @@ function SIA:_sampleFrames()
         end
     end)
 end
-
 -- A section heading: elements made on that tab after it sit under it.
 function SIA:section(tab, name)
     pcall(function()
         self._sections[tonumber(tab) or 0] = name
     end)
 end
-
 -- Text the library shows with an element: a description line under it (Gen2).
 function SIA:describe(id, text)
     pcall(function()
@@ -21948,7 +18600,6 @@ function SIA:describe(id, text)
         end
     end)
 end
-
 function SIA:element(kind, label, tab)
     local ok, id = pcall(function()
         local key = tostring(kind) .. "|" .. tostring(label) .. "|" .. tostring(tab or 0)
@@ -21975,7 +18626,6 @@ function SIA:element(kind, label, tab)
     end)
     return if ok then id else nil
 end
-
 function SIA:used(id, action, value)
     pcall(function()
         local e = id and self._elements[id]
@@ -22003,7 +18653,6 @@ function SIA:used(id, action, value)
         end
     end)
 end
-
 function SIA:state(id, value)
     pcall(function()
         local e = id and self._elements[id]
@@ -22022,7 +18671,6 @@ function SIA:state(id, value)
         e.value = v
     end)
 end
-
 -- A tab's name, sent once like element labels.
 function SIA:tabName(tab, name)
     pcall(function()
@@ -22032,7 +18680,6 @@ function SIA:tabName(tab, name)
         end
     end)
 end
-
 function SIA:tab(tab)
     pcall(function()
         for _, e in self._elements do
@@ -22042,7 +18689,6 @@ function SIA:tab(tab)
         end
     end)
 end
-
 function SIA:window(what)
     pcall(function()
         local s = self._session
@@ -22063,7 +18709,6 @@ function SIA:window(what)
         end
     end)
 end
-
 function SIA:keyScreen(what)
     pcall(function()
         local k = self._key
@@ -22078,11 +18723,9 @@ function SIA:keyScreen(what)
         end
     end)
 end
-
 function SIA:error(_id)
     self._errors += 1
 end
-
 function SIA:track(name)
     pcall(function()
         local n = string.lower(string.sub(tostring(name), 1, 32))
@@ -22090,11 +18733,9 @@ function SIA:track(name)
         self._events[n] = (self._events[n] or 0) + 1
     end)
 end
-
 function SIA:disable()
     self._disabled = true
 end
-
 -- ── Kicks: the Roblox error prompt, read once ───────────────────────────────────
 function SIA:_watchKicks()
     task.spawn(function()
@@ -22141,20 +18782,17 @@ function SIA:_watchKicks()
         end
     end)
 end
-
 -- ── Sending ─────────────────────────────────────────────────────────────────────
 -- The window's title, with player names taken out: some scripts put the player's name in it
 -- ("Speed Legends V1 | Name"), which would make it personal and split one script per player.
 function SIA:_title()
     return withoutNames(tostring(self._script.name or ""))
 end
-
 function SIA:_fingerprint()
     local ids = table.clone(self._order)
     table.sort(ids)
     return hash16(self:_title() .. "|" .. table.concat(ids, ","))
 end
-
 function SIA:_flush(final)
     if self._disabled or not self._config then
         return
@@ -22285,44 +18923,33 @@ function SIA:_flush(final)
         end)
     end)
 end
-
 -- For tests.
 SIA._kickTemplate = kickTemplate
 SIA._categoryOf = categoryOf
-
 return SIA
-
-
 end
-
 __ensureNode("Rayfield/utility/textMetrics")
 __factories["Rayfield/utility/textMetrics"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local variables = require(script.Parent.variables)
 local textService = variables.textService
-
 local textMetrics = {}
-
 -- Width (px) a string renders at for a given font+size, cached since GetTextBoundsAsync
 -- yields. Elements use this to report how much room they need before they'd overlap,
 -- so a horizontal group can decide how many fit per row.
 local widthCache: { [string]: number } = {}
 local widthCacheCount = 0
 local widthCacheCap = 1024 -- dynamic labels (a live stat) would otherwise grow this forever
-
 local function getTextBounds(params: GetTextBoundsParams): unknown
     local ok, bounds = pcall(function()
         return textService:GetTextBoundsAsync(params)
     end)
     return if ok then bounds else nil
 end
-
 local function boundAxis(bounds: unknown, axis: "X" | "Y"): number?
     if typeof(bounds) == "Vector2" then
         return if axis == "X" then bounds.X else bounds.Y
@@ -22332,7 +18959,6 @@ local function boundAxis(bounds: unknown, axis: "X" | "Y"): number?
     end
     return nil
 end
-
 function textMetrics.textWidth(font: Font, size: number, text: any): number
     text = tostring(text)
     -- Style is part of the key: italic and normal measure differently
@@ -22349,13 +18975,11 @@ function textMetrics.textWidth(font: Font, size: number, text: any): number
     if cached then
         return cached
     end
-
     local params = Instance.new("GetTextBoundsParams")
     params.Text = text
     params.Font = font
     params.Size = size
     params.Width = math.huge
-
     local measuredWidth = boundAxis(getTextBounds(params), "X")
     if not measuredWidth then
         -- rough fallback for this call only. never cached, so a transient failure doesnt
@@ -22364,7 +18988,6 @@ function textMetrics.textWidth(font: Font, size: number, text: any): number
         local length = utf8.len(text) or #text
         return math.ceil(size * 0.55 * length)
     end
-
     local width = math.ceil(measuredWidth)
     if widthCacheCount >= widthCacheCap then
         widthCache = {}
@@ -22374,7 +18997,6 @@ function textMetrics.textWidth(font: Font, size: number, text: any): number
     widthCacheCount += 1
     return width
 end
-
 -- Height (px) wrapped text needs at a fixed width. The vertical counterpart to textWidth,
 -- used by notifications to size their card. Not cached: notification copy is one-shot.
 function textMetrics.textHeight(font: Font, size: number, text: any, width: number): number
@@ -22383,34 +19005,24 @@ function textMetrics.textHeight(font: Font, size: number, text: any, width: numb
     params.Font = font
     params.Size = size
     params.Width = width
-
     local measuredHeight = boundAxis(getTextBounds(params), "Y")
     return if measuredHeight then math.ceil(measuredHeight) else size
 end
-
 return textMetrics
-
-
 end
-
 __ensureNode("Rayfield/utility/valueEvents")
 __factories["Rayfield/utility/valueEvents"] = function(script, require)
 --!nonstrict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local valueEvents = {}
-
 local supported =
     { Toggle = true, Slider = true, Dropdown = true, Input = true, Keybind = true, ColorPicker = true, Custom = true }
-
 local function copy(value)
     return if typeof(value) == "table" then table.clone(value) else value
 end
-
 local function same(a, b)
     if typeof(a) ~= "table" or typeof(b) ~= "table" then
         return a == b
@@ -22425,7 +19037,6 @@ local function same(a, b)
     end
     return true
 end
-
 local function connect(listeners, callback)
     assert(type(callback) == "function", "Expected a change callback")
     local connection = { Connected = listeners ~= nil }
@@ -22443,23 +19054,19 @@ local function connect(listeners, callback)
     end
     return connection
 end
-
 local function onChanged(element, callback)
     local state = element._valueEvents
     return connect(state and state.listeners, callback)
 end
-
 -- Dependencies must follow silent changes too, including changes to locked controls.
 function valueEvents.observe(element, callback)
     local state = element._valueEvents
     return connect(state and state.observers, callback)
 end
-
 function valueEvents.isDefault(element)
     local state = element._valueEvents
     return state and state.defaultAlpha == element.alpha and same(state.default, element._desiredValue or element.value)
 end
-
 local function reset(element, silent)
     local state = element._valueEvents
     if not state then
@@ -22471,7 +19078,6 @@ local function reset(element, silent)
     local setter = element._resetValue or element.Set
     setter(element, copy(state.default), silent)
 end
-
 function valueEvents.attach(element)
     if not supported[element.__type] or element._valueEvents then
         return
@@ -22487,7 +19093,6 @@ function valueEvents.attach(element)
     element.Reset = reset
     element.OnChanged = onChanged
 end
-
 function valueEvents.changed(element, silent)
     local state = element._valueEvents
     if not state or (state.alpha == element.alpha and same(state.previous, element.value)) then
@@ -22495,7 +19100,6 @@ function valueEvents.changed(element, silent)
     end
     state.previous = copy(element.value)
     state.alpha = element.alpha
-
     local value = state.previous
     if element.__type == "Dropdown" and not element.multiSelect then
         value = value[1]
@@ -22521,7 +19125,6 @@ function valueEvents.changed(element, silent)
         end
     end
 end
-
 function valueEvents.detach(element)
     local state = element._valueEvents
     if not state then
@@ -22534,33 +19137,25 @@ function valueEvents.detach(element)
         end
     end
 end
-
 return valueEvents
-
-
 end
-
 __ensureNode("Rayfield/utility/variables")
 __factories["Rayfield/utility/variables"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 local runtime = require(script.Parent.runtime)
 local constants = require(script.Parent.constants)
 local log = require(script.Parent.log)
 local fileSystemManager = require(script.Parent.filesystemManager)
 local assetResolver = require(script.Parent.assetResolver)
 local fontManager = require(script.Parent.fontManager)
-
 type RuntimeState = runtime.RuntimeState
 type FileSystemManager = fileSystemManager.FileSystemManager
 type AssetResolver = assetResolver.AssetResolver
 type FontManager = fontManager.FontManager
-
 export type VariablesState = RuntimeState & {
     fallbackFont: Font,
     fileSystemManager: FileSystemManager,
@@ -22569,16 +19164,13 @@ export type VariablesState = RuntimeState & {
     setFallbackFont: (font: Enum.Font | Font) -> (),
     brandFont: (weight: Enum.FontWeight?) -> Font,
 }
-
 local variables = table.clone(runtime) :: VariablesState
 log.setSecureModeSource(function()
     return variables.secureMode
 end)
-
 -- built-in stand-in shown in secure mode until the real brand faces download. a dev can override
 -- it per window with the FallbackFont prop (see setFallbackFont); defaults to BuilderSans.
 variables.fallbackFont = Font.fromEnum(Enum.Font.BuilderSans)
-
 variables.fileSystemManager = fileSystemManager.new()
 variables.assetResolver =
     assetResolver.new(true, assetResolver.Enum.AssetDownloadUrl.RoProxyDownloadUrl) :: AssetResolver
@@ -22593,7 +19185,6 @@ variables.fontManager = fontManager.new(
         fallbackFont = variables.fallbackFont,
     }
 ) :: FontManager
-
 -- let a dev pick the stand-in font, as an Enum.Font or a ready Font. keeps the font managers
 -- own fallback in step so the swap check in init still lines up.
 function variables.setFallbackFont(font: Enum.Font | Font)
@@ -22605,7 +19196,6 @@ function variables.setFallbackFont(font: Enum.Font | Font)
         variables.fontManager.defaultOptions.fallbackFont = font
     end
 end
-
 -- brand font at a weight, non-blocking. normal mode streams the family id direct; secure mode
 -- shows the fallback until the real faces download and swap in (see init).
 function variables.brandFont(weight: Enum.FontWeight?): Font
@@ -22614,36 +19204,26 @@ function variables.brandFont(weight: Enum.FontWeight?): Font
     end
     return Font.new(constants.fontAsset, weight)
 end
-
 return variables
-
-
 end
-
 __ensureNode("Rayfield/utility/windowSizing")
 __factories["Rayfield/utility/windowSizing"] = function(script, require)
 --!strict
-
 -- Copyright (c) 2026 Corridon Capital
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
 -- Picks the window size for a given screen. Each layout has its own ideal shape and its own
 -- idea of which axis matters: the top-tab window is portrait and defends its height, the
 -- sidebar window is landscape and defends its width. Anything roomy keeps the ideal untouched.
-
 local layouts = require(script.Parent.layouts)
-
 local windowSizing = {}
-
 export type Profile = {
     -- The size we ship on a roomy screen, and the smallest we'll shrink to on a tiny one. The
     -- minimum is a floor, not a guarantee: a screen too small to hold it gets a window that
     -- fits instead.
     defaultSize: Vector2,
     minSize: Vector2,
-
     -- Most of the screen we'll ever take, per axis, plus a pixel floor so a huge display still
     -- gets a margin. Fractions rather than a flat inset: a fixed margin only ever bites on the
     -- small screens least able to afford it, which is how a phone ended up filled top to bottom
@@ -22654,34 +19234,27 @@ export type Profile = {
     maxOccupancyY: number?,
     marginFloorX: number,
     marginFloorY: number,
-
     -- Room to leave above a centred window for the Roblox topbar. Where this is set it takes
     -- the place of a vertical fraction: it is the thing the fraction was standing in for, and
     -- it does not give away half a phone screen to express it.
     topbarClearance: number?,
-
     -- How wide the window is ever allowed to read against its own height, and (sidebar only)
     -- how narrow, so a landscape window never turns portrait on the way down.
     maxAspectRatio: number,
     minAspectRatio: number?,
-
     -- top only: when a short screen forces the height down, the window earns a little width
     -- back. Scales with the height actually lost, so a screen tall enough keeps the ideal width.
     widthCompensation: number?,
-
     chromeHeight: number,
 }
-
 -- Below this, either axis is a viewport we dont believe - a camera mid-init or a stray 1x1
 -- report. Sizing off one would pin the window at its floor for the session, so take the
 -- default and let the caller's reconcile correct it once the screen reports properly.
 local minPlausibleViewport = 200
-
 local profiles = {
     top = {
         defaultSize = Vector2.new(475, 500),
         minSize = Vector2.new(300, 285),
-
         -- Height is bounded by the topbar rather than by a fraction. A flat 70% was chosen so a
         -- centred window cleared the Roblox topbar, but on a phone that gave away far more than
         -- the topbar needs: 273px of a 390px screen, leaving four rows of content. Asking for
@@ -22691,14 +19264,12 @@ local profiles = {
         topbarClearance = 36,
         marginFloorX = 24,
         marginFloorY = 28,
-
         -- A landscape phone leaves plenty of width spare, and the window could not reach it:
         -- at a phone's height the aspect ceiling bound the width long before the screen did.
         -- Both are raised together so a short screen gets a usably wide window, while a roomy
         -- one is untouched - the compensation only applies once height has actually been lost.
         maxAspectRatio = 2.3,
         widthCompensation = 130,
-
         chromeHeight = layouts.top.chromeHeight,
     } :: Profile,
     sidebar = {
@@ -22706,7 +19277,6 @@ local profiles = {
         -- the floor sits where a rail plus a usable card still fit, in the same band the other
         -- landscape libraries settle on rather than something we invented.
         minSize = Vector2.new(560, 350),
-
         -- the mirror of the portrait window: width is what the layout is for, so it takes more
         -- of the screen across. The vertical cap is looser than the top layout's because a
         -- phone held landscape is short, and a rail of tabs needs the height to be worth using.
@@ -22714,21 +19284,17 @@ local profiles = {
         maxOccupancyY = 0.88,
         marginFloorX = 20,
         marginFloorY = 24,
-
         maxAspectRatio = 2.6,
         minAspectRatio = 1.15,
-
         chromeHeight = layouts.sidebar.chromeHeight,
     } :: Profile,
 }
-
 function windowSizing.profile(mode: layouts.Mode?): Profile
     if mode == "sidebar" then
         return profiles.sidebar
     end
     return profiles.top
 end
-
 -- The page a window of this height can show. Nil height means the window hasn't been sized yet,
 -- so answer with the smallest page there can be rather than nothing.
 function windowSizing.pageHeight(windowHeight: number?, mode: layouts.Mode?): number
@@ -22736,7 +19302,6 @@ function windowSizing.pageHeight(windowHeight: number?, mode: layouts.Mode?): nu
     local height = if windowHeight and windowHeight > 0 then windowHeight else profile.minSize.Y
     return math.max(height - profile.chromeHeight, 0)
 end
-
 -- How much height this screen will give. Whichever bound the profile declares applies; a
 -- profile with both gets the tighter of the two.
 local function availableHeight(profile: Profile, viewportY: number): number
@@ -22749,12 +19314,10 @@ local function availableHeight(profile: Profile, viewportY: number): number
     end
     return limit
 end
-
 -- How much of an axis we had to give up, 0 on a screen big enough and 1 once pinned to the floor.
 local function deficit(actual: number, ideal: number, floor: number): number
     return math.clamp((ideal - actual) / (ideal - floor), 0, 1)
 end
-
 -- Portrait: settle the height first and buy a slice of width back for whatever it cost.
 local function fitVertical(profile: Profile, availableX: number, availableY: number): UDim2
     -- the floor gives way to the screen: a viewport too small to hold it gets a smaller window
@@ -22764,19 +19327,16 @@ local function fitVertical(profile: Profile, availableX: number, availableY: num
     local height = math.floor(math.min(math.clamp(availableY, profile.minSize.Y, profile.defaultSize.Y), availableY))
     local lost = deficit(height, profile.defaultSize.Y, profile.minSize.Y)
     local width = math.max(profile.defaultSize.X + (profile.widthCompensation :: number) * lost, profile.minSize.X)
-
     -- the screen and the aspect ceiling are the hard limits, so they are applied after the
     -- floor has lifted the width: a minimum that can push back past a cap is not a cap.
     -- floor, not round: rounding up can carry the result back past those same limits.
     return UDim2.fromOffset(math.floor(math.min(width, availableX, height * profile.maxAspectRatio)), height)
 end
-
 -- Landscape: settle the width first, then take whatever height the screen allows without
 -- letting the window read portrait.
 local function fitHorizontal(profile: Profile, availableX: number, availableY: number): UDim2
     local width = math.min(math.clamp(availableX, profile.minSize.X, profile.defaultSize.X), availableX)
     local height = math.min(math.clamp(availableY, profile.minSize.Y, profile.defaultSize.Y), availableY)
-
     -- a tall screen doesn't make this a tall window, and a short one narrows it rather than
     -- stretching it into a letterbox. Height gives way first, so the layout keeps the width it
     -- exists for wherever the screen can afford it.
@@ -22784,38 +19344,28 @@ local function fitHorizontal(profile: Profile, availableX: number, availableY: n
     -- holds against the height we ship rather than the fraction it came from.
     height = math.floor(math.min(height, width / (profile.minAspectRatio :: number)))
     width = math.floor(math.min(width, height * profile.maxAspectRatio))
-
     return UDim2.fromOffset(width, height)
 end
-
 function windowSizing.fit(viewport: Vector2?, mode: layouts.Mode?): UDim2
     local profile = windowSizing.profile(mode)
-
     if not viewport or viewport.X < minPlausibleViewport or viewport.Y < minPlausibleViewport then
         return UDim2.fromOffset(profile.defaultSize.X, profile.defaultSize.Y)
     end
-
     local availableX = math.min(viewport.X * profile.maxOccupancyX, viewport.X - profile.marginFloorX)
     local availableY = availableHeight(profile, viewport.Y)
-
     if profile.minAspectRatio then
         return fitHorizontal(profile, availableX, availableY)
     end
     return fitVertical(profile, availableX, availableY)
 end
-
 return windowSizing
-
-
 end
-
 return __require(__nodes['Rayfield'])
 end)()
 if type(setthreadidentity) == 'function' then pcall(setthreadidentity, 8) end
-
--- ----------------------------------------------------------------------------
--- 2/3: HEADLESS MAX-EVOLVE ENGINE (v12.9)
--- ----------------------------------------------------------------------------
+-- --------
+-- 2/3: HEADLESS MAX-EVOLVE ENGINE (v13.0)
+-- --------
 local __engOk, __engErr = xpcall(function()
 	local STATE = __aioSTATE
 -- Anime Pixel Legends — Max-Speed Progression & Evolution Engine
@@ -22865,6 +19415,7 @@ local CONFIG = {
 	AutoCodes = true,          -- Auto-redeem active promo codes as soon as account level qualifies!
 	PromoCodes = {
 		{ code = "CONTRACTQUEEN", minLevel = 25 }, -- +50,000 Gems, +15,000 Ore, +500 Crest Tokens at Lv 25!
+		{ code = "MERRYCHRISTMAS", minLevel = 25 }, -- +250,000 Gems, +25,000 Ore, +2,500 Crest Tokens at Lv 25!
 		{ code = "PIXELMAS", minLevel = 25 },      -- +50,000 Gems, +15,000 Ore, +500 Crest Tokens at Lv 25!
 	},
 	AutoFreeSummon = true,     -- Claim daily Free x10 summon whenever ready
@@ -22874,6 +19425,7 @@ local CONFIG = {
 	SummonGemReserve = 0,      -- Never summon below this many gems (the engine already holds gems for evolutions and gear on its own)
 	SummonBanner = nil,        -- nil = Standard banner (builds pity + craftable Mythic medals)
 	SummonTier = "normal",     -- "normal" (100/pull), "gold" (1500/pull), "diamond" (7500/pull)
+	WaitForNewMythic = true,   -- Standard banner: only pull while the featured Mythic is one we don't own yet
 	AutoCraftMythic = true,    -- Auto-craft best unowned Mythic (or +1 on main Mythic) when mythicTokens >= 10
 
 	-- Team & Evolution
@@ -22883,7 +19435,7 @@ local CONFIG = {
 	KeepOneHealer = true,      -- Keep at most 1 healer in team for survivability on hard stages
 	KeepOneTank = true,        -- Lock 1 ready primary Tank (taunt + barrier + DR) so 3-DPS comps never kick out Phantom Knight!
 	AutoScrolls = true,        -- Feed S/M/L XP scrolls to push team to Lv 60 -> Lv 80
-	AutoAwaken = true,         -- Auto-craft Mythic medals (650 ore) & auto-evolve at Lv 60
+	AutoAwaken = true,         -- Evolve at Lv 60. Mythics: 650 ore medal, or 6,000 Awaken Stones once those open
 	AwakenBenchToo = true,     -- Evolve EVERY owned fighter, cheapest first. While any are left, gems go to evolutions BEFORE summons
 	AutoSkillTree = true,      -- Auto-spend Skill Tree points once fighters hit Lv 80
 
@@ -23025,6 +19577,15 @@ local _pixelFxMod = Client:FindFirstChild("PixelEffects")
 local PixelEffects = (_pixelFxMod and select(2, pcall(require, _pixelFxMod))) or nil
 local _guildMod = Shared:FindFirstChild("Guild")
 local Guild = (_guildMod and select(2, pcall(require, _guildMod))) or nil
+-- Update 4 systems. Optional, so the engine still loads if the game renames or drops one
+local function optionalShared(name)
+	local mod = Shared:FindFirstChild(name)
+	local ok, result = pcall(function() return mod and require(mod) end)
+	return ok and type(result) == "table" and result or nil
+end
+local AwakenStones = optionalShared("AwakenStones")
+local ItemIndex = optionalShared("ItemIndex")
+local Releases = optionalShared("Releases")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
@@ -23077,6 +19638,8 @@ if not _okPx then RF_PixelmasCrystal = nil end
 local RE_Setting = Net.Event("Setting")
 local RE_SetTeam = Net.Event("SetTeam")
 local RE_Battle = Net.Event("Battle")
+local _okIx, RE_IndexOpened = pcall(Net.Event, "IndexOpened")
+if not _okIx then RE_IndexOpened = nil end
 
 local function safeInvoke(rf, ...)
 	if not rf then return nil, "missing remote" end
@@ -23316,6 +19879,7 @@ end
 -- 2. CLAIMS, TUTORIAL & FREE DAILY x10 SUMMON
 -- ============================================================================
 local lastClaimAt = 0
+local indexClaimTriedAt = {}
 local function runClaims(force)
 	if not CONFIG.AutoClaim then return end
 	local now = os.clock()
@@ -23360,6 +19924,19 @@ local function runClaims(force)
 						pd = getData()
 					end
 				end
+			end
+		end
+	end
+
+	-- Index rewards (gems, stones, Mythic tokens): the server pays them when that index page is opened
+	if ItemIndex and RE_IndexOpened and type(ItemIndex.Order) == "table" and ItemIndex.IsRewardReady then
+		for _, page in ipairs(ItemIndex.Order) do
+			local okReady, ready = pcall(ItemIndex.IsRewardReady, getData(), page)
+			if okReady and ready and now - (indexClaimTriedAt[page] or -math.huge) >= 60 then
+				indexClaimTriedAt[page] = now
+				safeFire(RE_IndexOpened, page)
+				waitSync()
+				log("Collected " .. page .. " index rewards!")
 			end
 		end
 	end
@@ -23521,6 +20098,18 @@ local function evolveQueue(pd)
 	return queue, gemsHeld
 end
 
+-- Awaken Stones still missing for the Mythics waiting on them. 0 until the game switches Mythics from medals to stones.
+local function stonesShort(pd)
+	if not (AwakenStones and AwakenStones.IsOpen()) then return 0 end
+	local need = 0
+	for key in pairs(pd.owned or {}) do
+		if Defs.Chars[key] and not (pd.evo and pd.evo[key] == true) and not (Defs.IsSecret and Defs.IsSecret(key)) then
+			need += tonumber(Defs.AwakenReq(key).stones) or 0
+		end
+	end
+	return math.max(0, need - AwakenStones.Of(pd))
+end
+
 -- Gems one unit of XP is worth to us: nothing while the scroll stock already covers every level the roster needs.
 local function xpGemWeight(pd)
 	local need = 0
@@ -23583,9 +20172,34 @@ local function summonSpendable(pd)
 	return (tonumber(pd.gems) or 0) - math.max(getDynamicGemReserve(pd, true), tonumber(CONFIG.SummonGemReserve) or 0)
 end
 
+-- A Mythic pulled on the Standard banner is always the featured one, and that rotates every 20 minutes.
+-- So while a Mythic we already own is featured, even the 5,000-pull pity can only give a duplicate: save the gems.
+local summonHoldFor = nil
+local function isWaitingForNewMythic(pd)
+	if not CONFIG.WaitForNewMythic or CONFIG.SummonBanner ~= nil then return false end
+	local feat = getFeaturedNow()
+	local pool = Defs.FeaturedPool and Defs.FeaturedPool.keys
+	if type(feat) ~= "string" or type(pool) ~= "table" or not (pd.owned and pd.owned[feat] ~= nil) then
+		summonHoldFor = nil
+		return false
+	end
+	local missing = {}
+	for _, key in ipairs(pool) do
+		if pd.owned[key] == nil then table.insert(missing, key) end
+	end
+	if #missing == 0 then return false end
+	if summonHoldFor ~= feat then
+		summonHoldFor = feat
+		log(string.format("Holding summons: %s is featured and already owned. Next up: %s. Waiting for: %s",
+			feat, tostring(ReplicatedStorage:GetAttribute("FeaturedNext") or "?"), table.concat(missing, ", ")))
+	end
+	return true
+end
+
 local function runSummons()
 	if not CONFIG.AutoSummon then return false end
 	local pd = getData()
+	if isWaitingForNewMythic(pd) then return false end
 	local spendable = summonSpendable(pd)
 	if spendable < 1000 then return false end
 
@@ -24520,14 +21134,15 @@ local function manageGear()
 			pd = getData()
 		end
 
-		-- Dynamic Ore reserve: hold 650 per unawakened Mythic (min 650 so a surprise pull awakens instantly!), spend excess pushing worn +10/+9 gear to S-Grade!
+		-- Dynamic Ore reserve: hold 650 per Mythic still waiting on a medal (min 650 so a surprise pull awakens instantly!), spend excess pushing worn +10/+9 gear to S-Grade!
+		-- Once Mythics cost Awaken Stones instead, no medal needs ore and the reserve drops to 0.
 		local unawakeMythics = 0
 		for k in pairs(pd.owned or {}) do
-			if effectiveRarity(k) >= 4 and not (pd.evo and pd.evo[k] == true) then
+			if effectiveRarity(k) >= 4 and not (pd.evo and pd.evo[k] == true) and Defs.AwakenReq(k).medal then
 				unawakeMythics += 1
 			end
 		end
-		local oreReserve = math.max(650, unawakeMythics * 650)
+		local oreReserve = (AwakenStones and AwakenStones.IsOpen()) and 0 or math.max(650, unawakeMythics * 650)
 		local tierOrder = { D = 1, C = 2, B = 3, A = 4, S = 5, X = 6 }
 		local targetTier = CONFIG.ReforgeTargetTier or "S"
 		local targetRank = tierOrder[targetTier] or 5
@@ -25334,17 +21949,57 @@ local function manageGuildAndShop(force)
 		end
 	end
 
+	-- Guild battle rewards (gems + stones for the best hit of the day / week), from the guild update on
+	if CONFIG.AutoGuild and (pd.guild or "") ~= "" and Releases and Releases.HasStarted and Releases.HasStarted("GuildProgression")
+		and os.clock() - (STATS.guildBattleClaimAt or -math.huge) >= 900 then
+		STATS.guildBattleClaimAt = os.clock()
+		for _, period in ipairs({ "day", "week" }) do
+			local r = safeInvoke(RF_Guild, "battle", period)
+			if type(r) == "table" and r.ok and type(r.msg) == "table" and r.msg.gems then
+				changed = true
+				log(string.format("Claimed guild battle reward (%s): +%s gems, +%s stones", period, tostring(r.msg.gems), tostring(r.msg.stones or 0)))
+				waitSync()
+			end
+		end
+	end
+
 	-- 2. Token Shop (Guild Shop & Arena Shop: 5 Large XP Scrolls = 30k XP first!)
 	if CONFIG.AutoTokenShop then
 		local shopPlans = {
 			{ shop = "guild", order = { "scroll", "crest", "egg", "ore" } },
 			{ shop = "arena", order = { "scroll", "crest", "egg", "gems" } },
 		}
+		-- 1,500 stones a week per shop is a quarter of a Mythic, so save up for them first, unless we're short on XP
+		-- and no Mythic is waiting (then scrolls evolve more).
+		pd = getData()
+		local wantStones = AwakenStones ~= nil and AwakenStones.IsOpen() and (stonesShort(pd) > 0 or xpGemWeight(pd) == 0)
 		local now = os.clock()
 		for _, plan in ipairs(shopPlans) do
 			pd = getData()
 			local coins = TokenShop.Coins and TokenShop.Coins(pd, plan.shop) or 0
-			if coins >= 10 then
+			local savingForStones = false
+			if wantStones then
+				local stones = TokenShop.Item(plan.shop, "stones")
+				local okLeft, left = pcall(function()
+					local day = Meta.Day(Tavern.Now())
+					return TokenShop.Left(pd, plan.shop, "stones", Guild.Week(day), day)
+				end)
+				if stones and okLeft and left > 0 then
+					if coins >= stones.price then
+						local r = safeInvoke(RF_TokenShop, "buy", plan.shop, "stones")
+						if type(r) == "table" and r.ok then
+							changed = true
+							log("Bought from " .. plan.shop .. " shop: " .. tostring(stones.name))
+							waitSync()
+							pd = getData()
+							coins = TokenShop.Coins(pd, plan.shop) or 0
+						end
+					else
+						savingForStones = true
+					end
+				end
+			end
+			if coins >= 10 and not savingForStones then
 				for _, itemId in ipairs(plan.order) do
 					local item = TokenShop.Item and TokenShop.Item(plan.shop, itemId)
 					local soldKey = plan.shop .. "_" .. itemId
@@ -25819,7 +22474,7 @@ local function raidSeconds(pd, d, bk, teamPower)
 end
 
 -- Gems per second of one raid: clear gems + what its drops salvage for (+ scroll XP, only while we're short on XP)
-local function raidRate(pd, d, bk, teamPower, xpWeight)
+local function raidRate(pd, d, bk, teamPower, xpWeight, stoneGems)
 	local info, boss = Raid.Diffs[d], Raid.Bosses[bk]
 	local dropSet = boss.set or boss.drops
 	local limitedOnly = dropSet and Equip.DropsLimited and Equip.DropsLimited(dropSet, Equip.LEGENDARY) or false
@@ -25833,6 +22488,7 @@ local function raidRate(pd, d, bk, teamPower, xpWeight)
 	for id, n in pairs((Balance.ScrollRewards.raid or {})[d] or {}) do
 		value += n * Balance.ScrollById[id].xp * xpWeight
 	end
+	if stoneGems and stoneGems > 0 then value += AwakenStones.ForRaid(d) * stoneGems end
 	if d == #Raid.Diffs and not (pd.ms and pd.ms.abyss1) then
 		value += 8000 -- one-off "Win an ABYSS raid" milestone
 	end
@@ -25879,7 +22535,7 @@ local function pickSoloRaidTarget(pd, teamPower)
 	local neededMedalBoss = nil
 	local haveOre = tonumber(pd.ore) or 0
 	for key in pairs(pd.owned or {}) do
-		if not (pd.evo and pd.evo[key]) and ((pd.medals and pd.medals[key]) or 0) < 1 then
+		if not (pd.evo and pd.evo[key]) and Defs.AwakenReq(key).medal and ((pd.medals and pd.medals[key]) or 0) < 1 then
 			local craftOre = Defs.MedalCraftCost and Defs.MedalCraftCost(key) or nil
 			if not craftOre or haveOre < craftOre then
 				local bossKey = Defs.MedalBoss and Defs.MedalBoss(key)
@@ -25894,6 +22550,9 @@ local function pickSoloRaidTarget(pd, teamPower)
 	-- Take the best gems/sec, not the highest difficulty. Measured at Pwr 157k: Normal Arsenal Horror 33 gems/s,
 	-- Nightmare 22, Abyss 0 (lost). Normal clears in ~9s, right at the server's 8s raid start gap.
 	local xpWeight = xpGemWeight(pd)
+	-- The arena shop prices a stone at about 11 gems. While a Mythic is waiting on stones they are what we're short of, so x10
+	local stoneGems = 0
+	if AwakenStones and AwakenStones.IsOpen() then stoneGems = stonesShort(pd) > 0 and 110 or 11 end
 	local bestDiff, bestBoss, bestRate = nil, nil, 0
 	for d = 1, #Raid.Diffs do
 		for _, bk in ipairs(Raid.List or {}) do
@@ -25902,7 +22561,7 @@ local function pickSoloRaidTarget(pd, teamPower)
 				needPower = Raid.Rec(bk, d) * (CONFIG.AbyssPowerMargin or 1.6)
 			end
 			if teamPower >= needPower and isBossReady(d, bk) then
-				local rate = raidRate(pd, d, bk, teamPower, xpWeight)
+				local rate = raidRate(pd, d, bk, teamPower, xpWeight, stoneGems)
 				-- Medals always drop, so a needed medal boss just wants its fastest clear
 				if bk == neededMedalBoss then rate += 1e6 end
 				if rate > bestRate then
@@ -26613,7 +23272,7 @@ task.spawn(function()
 		while isAlive() and batchCap < 20 and idleTries < 12 do
 			local didRoll = runSummons()
 			if not didRoll then
-				if summonSpendable(getData()) < 1000 then break end
+				if summonSpendable(getData()) < 1000 or isWaitingForNewMythic(getData()) then break end
 				idleTries += 1
 				task.wait(0.35)
 			else
@@ -26814,9 +23473,9 @@ if type(setthreadidentity) == 'function' then pcall(setthreadidentity, 8) end
 -- Brief beat so PlayerData snapshot & hooks are ready before the UI builds
 task.wait(0.25)
 
--- ----------------------------------------------------------------------------
+-- --------
 -- 3/3: RAYFIELD GEN2+ COCKPIT UI (v2.0)
--- ----------------------------------------------------------------------------
+-- --------
 local __uiOk, __uiRes = xpcall(function()
 	local STATE = __aioSTATE
 -- Anime Pixel Legends — Rayfield Gen2+ Control Cockpit (v2.0)
@@ -26824,31 +23483,25 @@ local __uiOk, __uiRes = xpcall(function()
 -- Features: 880x560 layout, bottom-right live drag-resize grip (double-click resets),
 -- tab:SetBadge() live sidebar counters, active left accent bar, window:SetSubtitle/SetOpacity,
 -- custom 'midnight' theme, session rate tracker, and full live Roster/Gear/Pet inspector.
-
 local genv = getgenv and getgenv() or _G
 local function ensureIdentity()
 	if setthreadidentity then pcall(setthreadidentity, 8) end
 end
 ensureIdentity()
-
 -- Tear down any previous menu instance cleanly
 if type(genv.__aplMaxEvolveUIDestroy) == "function" then
 	pcall(genv.__aplMaxEvolveUIDestroy)
 	genv.__aplMaxEvolveUIDestroy = nil
 end
-
 local CONFIG = genv.__aplMaxEvolveConfig
 local ACTIONS = genv.__aplMaxEvolveActions
-
 if type(CONFIG) ~= "table" or type(ACTIONS) ~= "table" then
-	warn("[APL-UI] Engine hooks not found! Run apl-max-evolve.luau (v12.9+) first, then reload this menu.")
+	warn("[APL-UI] Engine hooks not found! Run apl-max-evolve.luau (v13.0+) first, then reload this menu.")
 	return { ok = false, reason = "missing_engine" }
 end
-
 -- Use embedded custom Rayfield Gen2+ fork (zero external files or HttpGet required)
 local Rayfield = __EMBEDDED_RAYFIELD
 local usingCustom = true
-
 -- Optional read-only game module handles for the Roster & Inspect tab
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:FindFirstChild("Shared")
@@ -26868,7 +23521,6 @@ local Pets = tryReq(Shared, "Pets")
 local Crests = tryReq(Shared, "Crests")
 local Meta = tryReq(Shared, "Meta")
 local Net = tryReq(Shared, "Net")
-
 local function fmtNum(n)
 	n = math.floor(tonumber(n) or 0)
 	local neg = n < 0
@@ -26877,7 +23529,6 @@ local function fmtNum(n)
 	if out:sub(1, 1) == "," then out = out:sub(2) end
 	return neg and ("-" .. out) or out
 end
-
 local function fmtShort(n)
 	n = tonumber(n) or 0
 	local abs = math.abs(n)
@@ -26885,7 +23536,6 @@ local function fmtShort(n)
 	if abs >= 1e3 then return string.format("%.1fK", n / 1e3) end
 	return tostring(math.floor(n))
 end
-
 local function fmtDuration(sec)
 	sec = math.max(0, math.floor(tonumber(sec) or 0))
 	local h = math.floor(sec / 3600)
@@ -26894,14 +23544,12 @@ local function fmtDuration(sec)
 	if h > 0 then return string.format("%dh %02dm", h, m) end
 	return string.format("%dm %02ds", m, s)
 end
-
 local function safeSnap()
 	local ok, snap = pcall(ACTIONS.getSnapshot)
 	ensureIdentity()
 	if ok and type(snap) == "table" then return snap end
 	return nil
 end
-
 local function buildRosterReport()
 	if not PlayerData or not Defs then
 		return {
@@ -26914,7 +23562,6 @@ local function buildRosterReport()
 	local ok, res = pcall(function()
 		local pd = PlayerData.Get()
 		if type(pd) ~= "table" then return nil end
-
 		local inTeam = {}
 		local teamLines = {}
 		for i, k in ipairs(pd.team or {}) do
@@ -26929,7 +23576,6 @@ local function buildRosterReport()
 			local cid = pd.crests and pd.crests[k]
 			local crDef = (cid and Crests and Crests.Defs) and Crests.Defs[cid] or nil
 			local crName = (crDef and crDef.name) or (cid and tostring(cid) or "None")
-
 			local gParts = {}
 			local eqMap = pd.equip and pd.equip[k]
 			if type(eqMap) == "table" then
@@ -26950,7 +23596,6 @@ local function buildRosterReport()
 				(#gParts > 0) and table.concat(gParts, "  /  ") or "None"
 			))
 		end
-
 		local benchLines = {}
 		for k in pairs(pd.owned or {}) do
 			if not inTeam[k] then
@@ -26964,7 +23609,6 @@ local function buildRosterReport()
 			end
 		end
 		table.sort(benchLines)
-
 		local petLines = {}
 		for pid, p in pairs(pd.petBag or {}) do
 			if type(p) == "table" then
@@ -26983,7 +23627,6 @@ local function buildRosterReport()
 			end
 		end
 		table.sort(petLines)
-
 		local sc = pd.scrolls or {}
 		local invLines = {
 			string.format("XP Scrolls:  S=%d  |  M=%d  |  L=%d", tonumber(sc.s) or 0, tonumber(sc.m) or 0, tonumber(sc.l) or 0),
@@ -27002,11 +23645,9 @@ local function buildRosterReport()
 	if ok and type(res) == "table" then return res end
 	return { team = "Read error", bench = "-", pets = "-", inv = "-" }
 end
-
 local uiAlive = true
 local MY_UI_GEN = (genv.__aplMaxEvolveUIGen or 0) + 1
 genv.__aplMaxEvolveUIGen = MY_UI_GEN
-
 local function __buildCockpit()
 local initSnap = safeSnap() or {}
 local session = {
@@ -27017,7 +23658,6 @@ local session = {
 	startRolls = tonumber(initSnap.rolls) or 0,
 	startEvos = tonumber(initSnap.evoCount) or 0,
 }
-
 local window = Rayfield:CreateWindow({
 	name = "Slopix Hub",
 	subtitle = "Anime Pixel Legends",
@@ -27036,7 +23676,6 @@ local window = Rayfield:CreateWindow({
 })
 ensureIdentity()
 if setthreadidentity then pcall(setthreadidentity, 8) end
-
 local function destroyMenu()
 	if not uiAlive then return end
 	uiAlive = false
@@ -27045,13 +23684,11 @@ local function destroyMenu()
 	end)
 end
 genv.__aplMaxEvolveUIDestroy = destroyMenu
-
 if STATE and type(STATE.onCleanup) == "function" then
 	STATE.onCleanup(function()
 		if genv.__aplMaxEvolveUIGen == MY_UI_GEN then destroyMenu() end
 	end)
 end
-
 local function runAction(label, fn)
 	if type(fn) ~= "function" then
 		window:Notify({ title = "Unavailable", content = label .. " is not exported.", duration = 4 })
@@ -27068,7 +23705,6 @@ local function runAction(label, fn)
 		end
 	end)
 end
-
 local function bindToggle(parent, name, key, description)
 	return parent:CreateToggle({
 		name = name,
@@ -27080,7 +23716,6 @@ local function bindToggle(parent, name, key, description)
 		end,
 	})
 end
-
 local function bindSlider(parent, name, key, minVal, maxVal, increment, suffix, description, scale)
 	scale = scale or 1
 	local cur = math.clamp((tonumber(CONFIG[key]) or 0) * scale, minVal, maxVal)
@@ -27097,12 +23732,10 @@ local function bindSlider(parent, name, key, minVal, maxVal, increment, suffix, 
 		end,
 	})
 end
-
 local liveTag = window:CreateTag({
 	text = CONFIG.Enabled and "ACTIVE" or "PAUSED",
 	color = CONFIG.Enabled and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(251, 191, 36),
 })
-
 local function syncStatusTag(enabled)
 	pcall(function()
 		liveTag:Set({
@@ -27111,25 +23744,21 @@ local function syncStatusTag(enabled)
 		})
 	end)
 end
-
 local function setTabBadge(tab, text, color)
 	if tab and type(tab.SetBadge) == "function" then
 		pcall(tab.SetBadge, tab, text, color)
 	end
 end
-
--- ============================================================================
+-- ========
 -- SIDEBAR: OVERVIEW -> DASHBOARD
--- ============================================================================
+-- ========
 window:CreateSection({ name = "Overview" })
-
 local dashTab = window:CreateTab({
 	name = "Dashboard",
 	badge = CONFIG.Enabled and "ON" or "OFF",
 	badgeColor = CONFIG.Enabled and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(251, 191, 36),
 })
 ensureIdentity()
-
 local enabledToggle = dashTab:CreateToggle({
 	name = "Engine Enabled",
 	description = "Live pause/resume. Drag bottom-right grip to resize (double-click resets).",
@@ -27145,7 +23774,6 @@ local enabledToggle = dashTab:CreateToggle({
 		})
 	end,
 })
-
 -- ALL 4 KPI rolling stat cards on ONE single row at 880px wide!
 local statRow = dashTab:CreateGroup({ direction = "row" })
 local statPower = statRow:CreateStat({
@@ -27176,7 +23804,6 @@ local statRaids = statRow:CreateStat({
 	changeMode = "absolute",
 	changeBaseline = "previous",
 })
-
 -- Progress bars side-by-side in a 2-column grid
 local progGrid = dashTab:CreateGroup({ direction = "row" })
 local pityCol = progGrid:CreateGroup({ direction = "column" })
@@ -27193,13 +23820,11 @@ local nightProg = nightCol:CreateProgress({
 	value = tonumber(initSnap.night) or 0,
 	text = tostring(tonumber(initSnap.night) or 0) .. " / 45",
 })
-
 -- Compact live cockpit overview + session rate tracker
 local statusText = dashTab:CreateText({
 	name = "Live Cockpit & Session Rates",
 	text = "Gathering live telemetry...",
 })
-
 -- Live scrolling activity feed
 local activityConsole = dashTab:CreateConsole({
 	name = "Recent Engine Activity",
@@ -27208,7 +23833,6 @@ local activityConsole = dashTab:CreateConsole({
 	maxLines = 100,
 	text = "[Slopix Hub] Connected to Anime Pixel Legends engine.",
 })
-
 -- 4 Quick Actions on ONE row
 local quickRow = dashTab:CreateGroup({ direction = "row" })
 quickRow:CreateButton({
@@ -27235,22 +23859,19 @@ quickRow:CreateButton({
 		runAction("Clear Backoff", ACTIONS.clearFailedCaches)
 	end,
 })
-
--- ============================================================================
+-- ========
 -- SIDEBAR: INSPECT -> ROSTER & GEAR
--- ============================================================================
+-- ========
 local rosterTab = window:CreateTab({
 	name = "Roster & Gear",
 	badge = "LIVE",
 	badgeColor = Color3.fromRGB(129, 140, 248),
 })
 ensureIdentity()
-
 local rosterTeamText = rosterTab:CreateText({ name = "Active Progression Team", text = "Loading..." })
 local rosterBenchText = rosterTab:CreateText({ name = "Bench High-Rarity Fighters", text = "Loading..." })
 local rosterPetsText = rosterTab:CreateText({ name = "Mythic Beast Pets (R4+) & Equipped", text = "Loading..." })
 local rosterInvText = rosterTab:CreateText({ name = "Scrolls, Eggs, Bags & Tokens", text = "Loading..." })
-
 local rosterBtnRow = rosterTab:CreateGroup({ direction = "row" })
 rosterBtnRow:CreateButton({
 	name = "Refresh Inspect",
@@ -27295,26 +23916,22 @@ rosterBtnRow:CreateButton({
 		window:Toast({ title = "Copied!", subtitle = "Stats snapshot on clipboard" })
 	end,
 })
-
--- ============================================================================
+-- ========
 -- SIDEBAR: AUTOMATION -> COMBAT, SUMMON & TEAM, GEAR & EXTRAS
--- ============================================================================
+-- ========
 window:CreateSection({ name = "Automation" })
-
 local combatTab = window:CreateTab({
 	name = "Combat",
 	badge = "AUTO",
 	badgeColor = Color3.fromRGB(56, 189, 248),
 })
 ensureIdentity()
-
 combatTab:CreateSection({ name = "Core Loop", collapsible = true })
 bindToggle(combatTab, "Auto Battle", "AutoBattle", "Zero-delay Story Push + Solo Raid turbo chaining.")
 bindToggle(combatTab, "Auto Solo Raid", "AutoSoloRaid", "When Story is blocked, farm whichever raid pays the most gems/sec.")
 bindToggle(combatTab, "Prefer X-5 Boss Stages", "FarmPreferBossStages", "Replay boss stages for 20x KillXp, gems, scrolls & gear.")
 bindToggle(combatTab, "Auto Battle Settings", "AutoSettings", "Max speed, auto specials, hide cut-ins/shake/flash.")
 bindToggle(combatTab, "Lv 25 Sprint Mode", "AutoLevel25Sprint", "Prioritize Story XP/sec while Account Lv < 25.")
-
 combatTab:CreateSection({ name = "Modes & Events", collapsible = true })
 bindToggle(combatTab, "Auto Wave Milestones", "AutoWaveMilestones", "Push Infinite Waves for unclaimed milestone rewards.")
 bindToggle(combatTab, "Auto Boss Rush", "AutoBossRush", "Run Tailed Beast Boss Rush when off cooldown & ready.")
@@ -27323,7 +23940,6 @@ bindToggle(combatTab, "Auto Guild Boss", "AutoGuildBoss", "Use all 3 daily Guild
 bindToggle(combatTab, "Auto Arena Season", "AutoArenaSeason", "Spend Arena tickets vs weakest opponent (+40 tokens/win).")
 bindToggle(combatTab, "Farm Krampus (Pixelmas)", "FarmKrampus", "Override Solo Raid with Krampus (direct Ore + Frost Shards).")
 bindToggle(combatTab, "Auto Secret Boss", "AutoSecretBoss", "Automatically accept Secret Boss spawns.")
-
 local krampusOpts = {
 	"1 - Normal (Fast Shards/Ore)",
 	"2 - Nightmare (Ore + R4)",
@@ -27340,30 +23956,26 @@ combatTab:CreateDropdown({
 		if d then CONFIG.KrampusDiff = math.clamp(d, 1, 3) end
 	end,
 })
-
 combatTab:CreateSection({ name = "Combat Tuning", collapsible = true })
 bindSlider(combatTab, "Boss Rush Min Power", "BossRushMinPower", 25000, 300000, 5000, "", "Minimum TeamPower before attempting Boss Rush.")
 bindSlider(combatTab, "Solo Raid Initial Wins", "SoloRaidInitialWins", 0, 50, 1, " wins", "Initial Solo Raid wins before Story priority.")
 bindSlider(combatTab, "Retry Power Gain", "PushRetryPowerGain", 2, 25, 1, "%", "Power growth needed to retry a blocked Story stage.", 100)
-
 combatTab:CreateDivider({ spacing = 6 })
 combatTab:CreateButton({
 	name = "Kick Next Battle Now",
 	callback = function() runAction("Start Next Battle", ACTIONS.startNextBattle) end,
 })
-
 local teamTab = window:CreateTab({
 	name = "Summon & Team",
 	badge = fmtShort(initSnap.pity),
 	badgeColor = Color3.fromRGB(192, 132, 252),
 })
 ensureIdentity()
-
 teamTab:CreateSection({ name = "Summoning", collapsible = true })
 bindToggle(teamTab, "Auto Summon (x50)", "AutoSummon", "Fast x50 batches on the best per-gem value banner.")
 bindToggle(teamTab, "Auto Free Summon", "AutoFreeSummon", "Claim daily Free x10 summon whenever ready.")
+bindToggle(teamTab, "Wait For New Mythic", "WaitForNewMythic", "Only summon while the featured Mythic is one you don't own. It rotates every 20 min.")
 bindToggle(teamTab, "Auto Craft Mythic", "AutoCraftMythic", "Craft best unowned Mythic or +1 main at 10 tokens.")
-
 teamTab:CreateDropdown({
 	name = "Summon Tier",
 	description = "Standard 'normal' gives best Mythic pity & Secret odds per gem.",
@@ -27374,19 +23986,16 @@ teamTab:CreateDropdown({
 		if type(selected) == "string" and selected ~= "" then CONFIG.SummonTier = selected end
 	end,
 })
-
 bindSlider(teamTab, "Summon Gem Reserve", "SummonGemReserve", 0, 50000, 500, " gems", "Never summon below this. Gems for pending evolutions are held automatically.")
-
 teamTab:CreateSection({ name = "Roster & Evolution", collapsible = true })
 bindToggle(teamTab, "Auto Apply Dupes", "AutoApplyDupes", "Convert dupes into +1..+5 Grade upgrades.")
 bindToggle(teamTab, "Auto Build Team", "AutoBuildTeam", "Slot strongest 4-fighter progression team automatically.")
 bindToggle(teamTab, "Team-Up Synergy", "AutoTeamSynergy", "Factor Passives.TeamUps bonuses into team scoring.")
 bindToggle(teamTab, "Keep One Healer", "KeepOneHealer", "Keep 1 healer in team & cap primary tanks at 1.")
 bindToggle(teamTab, "Auto Feed Scrolls", "AutoScrolls", "Prioritize Secrets/Divines, then team to Lv 60 -> Lv 80.")
-bindToggle(teamTab, "Auto Awaken", "AutoAwaken", "Craft Mythic medals (650 Ore) & evolve at Lv 60.")
+bindToggle(teamTab, "Auto Awaken", "AutoAwaken", "Evolve at Lv 60. Mythics use a 650 Ore medal, or Awaken Stones once they open.")
 bindToggle(teamTab, "Awaken Bench Too", "AwakenBenchToo", "Evolve every owned fighter, cheapest first. Evolutions get gems before summons.")
 bindToggle(teamTab, "Auto Skill Tree", "AutoSkillTree", "Auto-spend Skill Tree points once fighters hit Lv 80.")
-
 teamTab:CreateDivider({ spacing = 6 })
 local teamBtnRow = teamTab:CreateGroup({ direction = "row" })
 teamBtnRow:CreateButton({ name = "Summon Batch", callback = function() runAction("Summon Batch", ACTIONS.runSummons) end })
@@ -27400,21 +24009,18 @@ teamBtnRow:CreateButton({
 		end)
 	end,
 })
-
 local gearTab = window:CreateTab({
 	name = "Gear & Extras",
 	badge = "OK",
 	badgeColor = Color3.fromRGB(251, 191, 36),
 })
 ensureIdentity()
-
 gearTab:CreateSection({ name = "Gear & Blacksmith", collapsible = true })
 bindToggle(gearTab, "Auto Gear Optimizer", "AutoGear", "Equip best 2 pieces per fighter & upgrade with gems.")
 bindToggle(gearTab, "Auto Limit Break", "AutoLimitBreak", "FREE +5 -> +10 gear Limit Break using dupe copies.")
 bindToggle(gearTab, "Auto Reforge Gear", "AutoReforgeGear", "Zero-risk Ore reforging (A across team -> S push).")
 bindToggle(gearTab, "Auto Salvage Gear", "AutoSalvageGear", "Salvage weak unlocked bag gear (protects LB dupes).")
 bindToggle(gearTab, "Auto Craft Gear", "AutoCraftGear", "Craft highest-reached map Legendary gear at 150 frags.")
-
 gearTab:CreateDropdown({
 	name = "Reforge Target Tier",
 	description = "Target tier ceiling for Blacksmith Ore reforging.",
@@ -27425,10 +24031,8 @@ gearTab:CreateDropdown({
 		if type(selected) == "string" and selected ~= "" then CONFIG.ReforgeTargetTier = selected end
 	end,
 })
-
 bindSlider(gearTab, "Gear Gem Reserve", "GearUpgradeGemReserve", 0, 30000, 500, " gems", "Reserve gems for Awakenings before gear upgrades.")
 bindSlider(gearTab, "Reforge Ore Reserve", "ReforgeOreReserve", 0, 5000, 100, " ore", "Base Ore reserve (dynamic 650-Ore check still applies).")
-
 gearTab:CreateSection({ name = "Multipliers & Daily", collapsible = true })
 bindToggle(gearTab, "Auto Pets", "AutoPets", "Hatch eggs, fuse dupes & sell surplus R1-R3 MAX+5.")
 bindToggle(gearTab, "Auto Pet Charms", "AutoCharms", "Open Charm Capsules & equip highest +% HP/ATK Charm.")
@@ -27443,32 +24047,26 @@ bindToggle(gearTab, "Auto Open Bags", "AutoOpenBags", "Open Guild & World Boss L
 bindToggle(gearTab, "Auto Pixelmas (Claims + Spins)", "AutoPixelmas", "Claim daily Frost Shard quests (incl. 1 Krampus) & spin Crystals.")
 bindToggle(gearTab, "Auto Claims", "AutoClaim", "Daily, missions, bonus, milestones, offline & group.")
 bindToggle(gearTab, "Auto Promo Codes", "AutoCodes", "Auto-redeem configured promo codes when eligible.")
-
 gearTab:CreateDivider({ spacing = 6 })
 local gearBtnRow1 = gearTab:CreateGroup({ direction = "row" })
 gearBtnRow1:CreateButton({ name = "Optimize Gear", callback = function() runAction("Optimize Gear", ACTIONS.manageGear) end })
 gearBtnRow1:CreateButton({ name = "Craft Gear", callback = function() runAction("Craft Gear", ACTIONS.manageBlacksmithCraft) end })
 gearBtnRow1:CreateButton({ name = "Manage Pets", callback = function() runAction("Manage Pets", ACTIONS.managePets) end })
-
 local gearBtnRow2 = gearTab:CreateGroup({ direction = "row" })
 gearBtnRow2:CreateButton({ name = "Roll Crests", callback = function() runAction("Manage Crests", ACTIONS.manageCrests) end })
 gearBtnRow2:CreateButton({ name = "Check Tavern", callback = function() runAction("Check Tavern", function() ACTIONS.manageTavern(true) end) end })
 gearBtnRow2:CreateButton({ name = "Guild & Shop", callback = function() runAction("Guild & Shop", function() ACTIONS.manageGuildAndShop(true) end) end })
 gearBtnRow2:CreateButton({ name = "Run Pixelmas", callback = function() runAction("Pixelmas Pass", function() if ACTIONS.managePixelmas then ACTIONS.managePixelmas(true) end end) end })
-
--- ============================================================================
+-- ========
 -- SIDEBAR: INTERFACE -> SETTINGS
--- ============================================================================
+-- ========
 window:CreateSection({ name = "Interface" })
-
 local settingsTab = window:CreateTab({ name = "Settings" })
 ensureIdentity()
-
 settingsTab:CreateSection({ name = "Engine System" })
 bindToggle(settingsTab, "Anti-AFK", "AntiAfk", "Prevent idle disconnect during long farming sessions.")
 bindToggle(settingsTab, "Hide Result Popups", "HideResultPopups", "Auto-dismiss StoryResult modals to keep the screen clean.")
 bindToggle(settingsTab, "Verbose Console Logs", "VerboseLog", "Print [APL-MAX] action lines to the developer console.")
-
 settingsTab:CreateSection({ name = "Anti-Lag & FPS Boost" })
 settingsTab:CreateDropdown({
 	name = "Anti-Lag Mode",
@@ -27486,7 +24084,6 @@ settingsTab:CreateDropdown({
 		end
 	end,
 })
-
 settingsTab:CreateToggle({
 	name = "Disable 3D Viewport (AFK)",
 	description = "Turns off hidden 3D background render (2D game & Slopix Hub stay 100% live).",
@@ -27499,7 +24096,6 @@ settingsTab:CreateToggle({
 		end
 	end,
 })
-
 local fpsCapLabels = { "Uncapped", "240 FPS", "120 FPS", "60 FPS", "30 FPS", "15 FPS" }
 local curCap = tonumber(CONFIG.FpsCap) or 0
 local curCapLabel = (curCap > 0) and (tostring(curCap) .. " FPS") or "Uncapped"
@@ -27518,7 +24114,6 @@ settingsTab:CreateDropdown({
 		window:Toast({ title = "FPS Cap", subtitle = (n > 0) and (tostring(n) .. " FPS") or "Uncapped" })
 	end,
 })
-
 settingsTab:CreateSection({ name = "Appearance & Layout" })
 settingsTab:CreateDropdown({
 	name = "Menu Theme",
@@ -27532,7 +24127,6 @@ settingsTab:CreateDropdown({
 		end
 	end,
 })
-
 if type(window.SetOpacity) == "function" then
 	settingsTab:CreateSlider({
 		name = "Glass Translucency",
@@ -27547,7 +24141,6 @@ if type(window.SetOpacity) == "function" then
 		end,
 	})
 end
-
 settingsTab:CreateKeybind({
 	name = "Toggle Menu Key",
 	description = "Show or hide the cockpit window.",
@@ -27557,7 +24150,6 @@ settingsTab:CreateKeybind({
 		pcall(function() window:ToggleHide() end)
 	end,
 })
-
 local menuBtnRow = settingsTab:CreateGroup({ direction = "row" })
 if type(window.ResetSize) == "function" then
 	menuBtnRow:CreateButton({
@@ -27576,7 +24168,6 @@ menuBtnRow:CreateButton({
 	name = "Unload Menu",
 	callback = function() destroyMenu() end,
 })
-
 settingsTab:CreateText({
 	name = "Build Info",
 	text = "All-in-One Standalone Build (Engine + Custom Rayfield Gen2+ Cockpit).\n"
@@ -27585,10 +24176,9 @@ settingsTab:CreateText({
 		.. "active accent bars, live tab badges, glass translucency, and midnight theme.\n"
 		.. "Unloading this menu leaves the background farm running cleanly.",
 })
-
--- ============================================================================
+-- ========
 -- LIVE TELEMETRY REFRESH LOOP (every 2s; Roster every 6s)
--- ============================================================================
+-- ========
 local lastLoggedAction = ""
 local tickCount = 0
 local loggedErrs = {}
@@ -27600,13 +24190,11 @@ local function tryUI(label, fn)
 		warn("[APL-UI] " .. label .. " error: " .. tostring(err))
 	end
 end
-
 local function refreshTelemetry()
 	local snap = safeSnap()
 	if not snap then return end
 	tickCount += 1
 	ensureIdentity()
-
 	local elapsed = math.max(1, os.clock() - session.startedAt)
 	local hrs = elapsed / 3600
 	local dPower = (tonumber(snap.power) or 0) - session.startPower
@@ -27618,7 +24206,6 @@ local function refreshTelemetry()
 	local rollsPerHr = (elapsed >= 60) and (dRolls / hrs) or 0
 	local pityLeft = math.max(0, 5000 - (tonumber(snap.pity) or 0))
 	local pityEtaStr = (rollsPerHr > 10) and fmtDuration((pityLeft / rollsPerHr) * 3600) or "calc..."
-
 	tryUI("header", function()
 		local enabled = snap.enabled == true
 		syncStatusTag(enabled)
@@ -27626,10 +24213,8 @@ local function refreshTelemetry()
 		if enabledToggle and enabledToggle.value ~= enabled then
 			enabledToggle:Set(enabled, true)
 		end
-
 		local modeShort = tostring(snap.mode or "idle"):gsub("%s*%(Pwr %d+%)", "")
 		window:SetProfile("Pwr " .. fmtNum(snap.power) .. " • Lv " .. tostring(snap.level or 1))
-
 		-- Smart sidebar badges
 		local mUpper = tostring(snap.mode or ""):upper()
 		if snap.wbUp then
@@ -27653,14 +24238,12 @@ local function refreshTelemetry()
 		setTabBadge(gearTab, tavCount > 0 and ("TAV " .. tavCount) or "IDLE", tavCount > 0 and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(148, 163, 184))
 		setTabBadge(rosterTab, tostring(snap.evoCount or 0) .. " EVO", Color3.fromRGB(129, 140, 248))
 	end)
-
 	tryUI("stats", function()
 		statPower:Set(tonumber(snap.power) or 0)
 		statGems:Set(tonumber(snap.gems) or 0)
 		statOre:Set(tonumber(snap.ore) or 0)
 		statRaids:Set(tonumber(snap.raidWins) or 0)
 	end)
-
 	tryUI("progress", function()
 		local pity = tonumber(snap.pity) or 0
 		pityProg:Set(pity)
@@ -27669,7 +24252,6 @@ local function refreshTelemetry()
 		nightProg:Set(night)
 		nightProg:SetText(tostring(night) .. " / 45")
 	end)
-
 	tryUI("statusText", function()
 		local wbStr = snap.wbUp and "ACTIVE NOW!" or ((tonumber(snap.wbMin) or -1) >= 0 and (tostring(snap.wbMin) .. "m") or "?")
 		local pwrSign = dPower >= 0 and "+" or ""
@@ -27686,7 +24268,6 @@ local function refreshTelemetry()
 		}
 		statusText:Set(table.concat(lines, "\n"))
 	end)
-
 	local act = tostring(snap.lastAction or "")
 	if act ~= "" and act ~= lastLoggedAction then
 		lastLoggedAction = act
@@ -27694,7 +24275,6 @@ local function refreshTelemetry()
 			activityConsole:Append("[" .. os.date("%H:%M:%S") .. "] " .. act)
 		end)
 	end
-
 	-- Refresh full Roster/Gear/Pet inspector on startup and every 6s
 	if tickCount == 1 or tickCount % 3 == 0 then
 		tryUI("roster", function()
@@ -27706,7 +24286,6 @@ local function refreshTelemetry()
 		end)
 	end
 end
-
 task.spawn(function()
 	ensureIdentity()
 	refreshTelemetry()
@@ -27716,12 +24295,10 @@ task.spawn(function()
 		refreshTelemetry()
 	end
 end)
-
 window:Toast({
 	title = "Slopix Hub",
 	subtitle = "Anime Pixel Legends • Ready",
 })
-
 return {
 	ok = true,
 	customSource = usingCustom,
@@ -27734,13 +24311,11 @@ if not __ok then
 	return { ok = false, trace = tostring(__res) }
 end
 return __res
-
 end, debug.traceback)
 if not __uiOk then
 	warn('[APL-AIO] UI startup error: ' .. tostring(__uiRes))
 	return { ok = false, stage = 'ui', error = tostring(__uiRes) }
 end
-
 return {
 	ok = true,
 	build = 'all-in-one',
