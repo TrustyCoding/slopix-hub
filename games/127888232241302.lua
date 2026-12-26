@@ -1,7 +1,7 @@
 -- ========
 -- Slopix Hub — Anime Pixel Legends (All-in-One Standalone)
 -- Single-file shareable build: NO extra files, NO loadfile, NO HttpGet needed.
--- Includes: v13.0 Max-Evolve Engine + Custom Rayfield Gen2+ v2.0 Cockpit.
+-- Includes: v13.1 Max-Evolve Engine + Custom Rayfield Gen2+ v2.0 Cockpit.
 -- Re-executing cleanly replaces any previous instance.
 -- Toggle menu: RightControl | Resize: drag bottom-right grip (double-click resets)
 -- ========
@@ -19364,7 +19364,7 @@ return __require(__nodes['Rayfield'])
 end)()
 if type(setthreadidentity) == 'function' then pcall(setthreadidentity, 8) end
 -- --------
--- 2/3: HEADLESS MAX-EVOLVE ENGINE (v13.0)
+-- 2/3: HEADLESS MAX-EVOLVE ENGINE (v13.1)
 -- --------
 local __engOk, __engErr = xpcall(function()
 	local STATE = __aioSTATE
@@ -19381,9 +19381,9 @@ local VirtualUser = pcall(function() return game:GetService("VirtualUser") end) 
 local LocalPlayer = Players.LocalPlayer
 local setIdentity = setthreadidentity
 
--- ============================================================================
+-- ========
 -- CONFIGURATION (Edit and live-reload anytime!)
--- ============================================================================
+-- ========
 local CONFIG = {
 	Enabled = true,
 
@@ -19470,9 +19470,9 @@ local CONFIG = {
 	VerboseLog = true,
 }
 
--- ============================================================================
+-- ========
 -- LIVE-RELOAD SAFE LIFECYCLE & PERSISTENT TELEMETRY
--- ============================================================================
+-- ========
 local genv = getgenv and getgenv() or _G
 
 -- If running standalone (outside Real live-reload), tear down previous instance
@@ -19544,9 +19544,9 @@ local function log(msg)
 	end
 end
 
--- ============================================================================
+-- ========
 -- GAME MODULES & REMOTES
--- ============================================================================
+-- ========
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Client = ReplicatedStorage:WaitForChild("Client")
 
@@ -19638,8 +19638,6 @@ if not _okPx then RF_PixelmasCrystal = nil end
 local RE_Setting = Net.Event("Setting")
 local RE_SetTeam = Net.Event("SetTeam")
 local RE_Battle = Net.Event("Battle")
-local _okIx, RE_IndexOpened = pcall(Net.Event, "IndexOpened")
-if not _okIx then RE_IndexOpened = nil end
 
 local function safeInvoke(rf, ...)
 	if not rf then return nil, "missing remote" end
@@ -19676,9 +19674,9 @@ local function waitSync()
 	pcall(PlayerData.WaitForReplyData)
 end
 
--- ============================================================================
+-- ========
 -- RUNTIME STATE
--- ============================================================================
+-- ========
 local battleState = {
 	inStory = false,
 	inSecret = false,
@@ -19708,9 +19706,9 @@ local lastSummonWait = 0
 local upgradingBusy = false
 local battleStarting = false
 
--- ============================================================================
+-- ========
 -- 1. MAX-SPEED SETTINGS + ANTI-LAG / FPS BOOST (2D-UI AWARE & REVERSIBLE)
--- ============================================================================
+-- ========
 STATE._origPerf = STATE._origPerf or nil
 local function snapshotOrigPerf()
 	if STATE._origPerf then return STATE._origPerf end
@@ -19875,9 +19873,9 @@ local function applyMaxSpeedSettings()
 	end
 end
 
--- ============================================================================
+-- ========
 -- 2. CLAIMS, TUTORIAL & FREE DAILY x10 SUMMON
--- ============================================================================
+-- ========
 local lastClaimAt = 0
 local indexClaimTriedAt = {}
 local function runClaims(force)
@@ -19928,15 +19926,25 @@ local function runClaims(force)
 		end
 	end
 
-	-- Index rewards (gems, stones, Mythic tokens): the server pays them when that index page is opened
-	if ItemIndex and RE_IndexOpened and type(ItemIndex.Order) == "table" and ItemIndex.IsRewardReady then
+	-- Pet, charm and gear index rewards (gems, ore, stones, Mythic tokens): each one is claimed on its own
+	if ItemIndex and type(ItemIndex.Order) == "table" and type(ItemIndex.Rewards) == "table" and ItemIndex.IsRewardReady then
 		for _, page in ipairs(ItemIndex.Order) do
 			local okReady, ready = pcall(ItemIndex.IsRewardReady, getData(), page)
 			if okReady and ready and now - (indexClaimTriedAt[page] or -math.huge) >= 60 then
 				indexClaimTriedAt[page] = now
-				safeFire(RE_IndexOpened, page)
-				waitSync()
-				log("Collected " .. page .. " index rewards!")
+				local seen = ItemIndex.CountSeen(getData(), page)
+				for _, slot in ipairs(ItemIndex.Rewards[page] or {}) do
+					if not isAlive() then break end
+					if slot.Get().Goal <= seen and not ItemIndex.IsClaimed(getData(), slot.Id) then
+						local r = safeInvoke(RF_Claim, "index", slot.Id)
+						if type(r) == "table" and r.ok then
+							local got = type(r.reward) == "table" and r.reward or {}
+							log(string.format("Claimed index reward [%s]: +%d gems, +%d ore, +%d stones", slot.Id,
+								tonumber(got.gems) or 0, tonumber(got.ore) or 0, tonumber(got.stones) or 0))
+							waitSync()
+						end
+					end
+				end
 			end
 		end
 	end
@@ -19995,9 +20003,9 @@ local function runClaims(force)
 	end
 end
 
--- ============================================================================
+-- ========
 -- 3. AUTO-APPLY ALL DUPES (+8% HP/ATK per grade up to +5)
--- ============================================================================
+-- ========
 local function applyAllDupes()
 	if not CONFIG.AutoApplyDupes or dupesBusy then return false end
 	dupesBusy = true
@@ -20037,9 +20045,9 @@ local function applyAllDupes()
 	return ok and changed == true
 end
 
--- ============================================================================
+-- ========
 -- 4. AUTO-SUMMON (x50 batches, skips reveal animations, dynamic Awaken reserve)
--- ============================================================================
+-- ========
 local function scrollXpOwned(pd)
 	local total = 0
 	for _, sc in ipairs(Balance.Scrolls or {}) do
@@ -20108,6 +20116,14 @@ local function stonesShort(pd)
 		end
 	end
 	return math.max(0, need - AwakenStones.Of(pd))
+end
+
+-- True while the Standard banner still has a Mythic we don't own.
+local function isMissingStandardMythic(pd)
+	for _, key in ipairs(Defs.FeaturedPool and Defs.FeaturedPool.keys or {}) do
+		if pd.owned == nil or pd.owned[key] == nil then return true end
+	end
+	return false
 end
 
 -- Gems one unit of XP is worth to us: nothing while the scroll stock already covers every level the roster needs.
@@ -20256,9 +20272,9 @@ local function runSummons()
 	return false
 end
 
--- ============================================================================
+-- ========
 -- 5. OPTIMAL TEAM BUILDER (Endgame Carries + Formation Order)
--- ============================================================================
+-- ========
 local function effectiveRarity(key)
 	local c = Defs.Chars[key]
 	if not c then return 0 end
@@ -20515,9 +20531,9 @@ local function updateBestTeam(allowMidBattle)
 	return true
 end
 
--- ============================================================================
+-- ========
 -- 6. AUTO-PETS (Hatch, Safe Fuse, Equip Best)
--- ============================================================================
+-- ========
 local function scorePet(pet)
 	if type(pet) ~= "table" then return -1 end
 	local def = Pets.Defs and Pets.Defs[pet.k]
@@ -20826,9 +20842,9 @@ local function managePets()
 	return changed
 end
 
--- ============================================================================
+-- ========
 -- 7. AUTO-GEAR (Equip Best-in-Slot, Upgrade with Ore, Safe Auto-Salvage)
--- ============================================================================
+-- ========
 local function buildPotentialPiece(piece, dupeCounts)
 	local curL = tonumber(piece.l) or 0
 	local r = tonumber(piece.r) or 1
@@ -21263,9 +21279,9 @@ local function manageGear()
 	return changed
 end
 
--- ============================================================================
+-- ========
 -- 8. AUTO-CRESTS (Upgrade-Only, Evenly Across Active Team)
--- ============================================================================
+-- ========
 local function crestScore(crestId, roleClass)
 	local def = Crests.Def(crestId)
 	if not def then return -1 end
@@ -21378,9 +21394,9 @@ local function manageCrests()
 	return changed
 end
 
--- ============================================================================
+-- ========
 -- 9. AUTO-RAMEN (Cook & Eat Best Speed / Power / Gem Meal Buff)
--- ============================================================================
+-- ========
 local MEAL_PRIORITY = {
 	"parfait",    -- +15% ATK/HP, +10% SPD, +25% GEMS
 	"dragonbun",  -- +12% ATK, +12% HP
@@ -21448,9 +21464,9 @@ local function manageRamen()
 	return false
 end
 
--- ============================================================================
+-- ========
 -- 10. AUTO-TAVERN BOUNTIES (Passive Massive Gems / Ore / Eggs / Scrolls / XP)
--- ============================================================================
+-- ========
 local function pickTavernParty(pd, quest, busySet)
 	local pool = {}
 	for key in pairs(pd.owned or {}) do
@@ -21694,9 +21710,9 @@ local function manageTavern(force)
 	return changed
 end
 
--- ============================================================================
+-- ========
 -- 11. AUTO-SCROLLS, AUTO-AWAKEN (EVOLVE) & AUTO-SKILL TREE
--- ============================================================================
+-- ========
 local function tryAwakenFighter(key)
 	if not CONFIG.AutoAwaken then return false end
 	local pd = getData()
@@ -21873,9 +21889,9 @@ local function feedScrollsAndEvolve()
 	return res
 end
 
--- ============================================================================
+-- ========
 -- 11B. AUTO-GUILD, TOKEN SHOP (30k XP SCROLL PACKS!), BOND FOCUS & GEAR CRAFT
--- ============================================================================
+-- ========
 local lastGuildCheckAt = 0
 local lastWbViewAt = 0
 local shopSoldOutUntil = {}
@@ -21965,41 +21981,45 @@ local function manageGuildAndShop(force)
 
 	-- 2. Token Shop (Guild Shop & Arena Shop: 5 Large XP Scrolls = 30k XP first!)
 	if CONFIG.AutoTokenShop then
-		local shopPlans = {
-			{ shop = "guild", order = { "scroll", "crest", "egg", "ore" } },
-			{ shop = "arena", order = { "scroll", "crest", "egg", "gems" } },
-		}
+		-- Scrolls lead while levels are short on XP. Once they aren't, 10 Mythic Tokens craft any Mythic (a pity Mythic
+		-- costs 500k gems), so those come first, then gems.
+		pd = getData()
+		local xpShort = xpGemWeight(pd) > 0
+		local shopOrder = xpShort and { "scroll", "mtoken", "gems", "crest", "egg", "ore" }
+			or { "mtoken", "gems", "crest", "egg", "ore", "scroll" }
+		local wantTokens = not xpShort and CONFIG.AutoCraftMythic and isMissingStandardMythic(pd)
+		local shopPlans = { { shop = "guild", order = shopOrder }, { shop = "arena", order = shopOrder } }
 		-- 1,500 stones a week per shop is a quarter of a Mythic, so save up for them first, unless we're short on XP
 		-- and no Mythic is waiting (then scrolls evolve more).
-		pd = getData()
-		local wantStones = AwakenStones ~= nil and AwakenStones.IsOpen() and (stonesShort(pd) > 0 or xpGemWeight(pd) == 0)
+		local wantStones = AwakenStones ~= nil and AwakenStones.IsOpen() and (stonesShort(pd) > 0 or not xpShort)
 		local now = os.clock()
 		for _, plan in ipairs(shopPlans) do
 			pd = getData()
 			local coins = TokenShop.Coins and TokenShop.Coins(pd, plan.shop) or 0
-			local savingForStones = false
-			if wantStones then
-				local stones = TokenShop.Item(plan.shop, "stones")
-				local okLeft, left = pcall(function()
-					local day = Meta.Day(Tavern.Now())
-					return TokenShop.Left(pd, plan.shop, "stones", Guild.Week(day), day)
-				end)
-				if stones and okLeft and left > 0 then
-					if coins >= stones.price then
-						local r = safeInvoke(RF_TokenShop, "buy", plan.shop, "stones")
-						if type(r) == "table" and r.ok then
-							changed = true
-							log("Bought from " .. plan.shop .. " shop: " .. tostring(stones.name))
-							waitSync()
-							pd = getData()
-							coins = TokenShop.Coins(pd, plan.shop) or 0
-						end
-					else
-						savingForStones = true
+			-- Buy the weekly stones, then the Mythic Tokens. Whichever we can't afford yet, keep the coins for it.
+			local saving = false
+			for _, itemId in ipairs({ wantStones and "stones" or false, wantTokens and "mtoken" or false }) do
+				local item = itemId and TokenShop.Item(plan.shop, itemId)
+				while item and not saving and isAlive() do
+					local okLeft, left = pcall(function()
+						local day = Meta.Day(Tavern.Now())
+						return TokenShop.Left(pd, plan.shop, itemId, Guild.Week(day), day)
+					end)
+					if not okLeft or left <= 0 then break end
+					if coins < item.price then
+						saving = true
+						break
 					end
+					local r = safeInvoke(RF_TokenShop, "buy", plan.shop, itemId)
+					if type(r) ~= "table" or not r.ok then break end
+					changed = true
+					log("Bought from " .. plan.shop .. " shop: " .. tostring(item.name))
+					waitSync()
+					pd = getData()
+					coins = TokenShop.Coins(pd, plan.shop) or 0
 				end
 			end
-			if coins >= 10 and not savingForStones then
+			if coins >= 10 and not saving then
 				for _, itemId in ipairs(plan.order) do
 					local item = TokenShop.Item and TokenShop.Item(plan.shop, itemId)
 					local soldKey = plan.shop .. "_" .. itemId
@@ -22353,9 +22373,9 @@ local function managePixelmas(force)
 	return changed
 end
 
--- ============================================================================
+-- ========
 -- FULL UPGRADE PASS (Called at startup & between stages)
--- ============================================================================
+-- ========
 local function runUpgradePass(allowTeamChange, forceAll)
 	if upgradingBusy or not isAlive() then return false end
 	upgradingBusy = true
@@ -22386,9 +22406,9 @@ local function runUpgradePass(allowTeamChange, forceAll)
 	return didChange == true
 end
 
--- ============================================================================
+-- ========
 -- 12. ZERO-DELAY SMART STORY PUSH + TURBO BOSS-STAGE FARM ENGINE
--- ============================================================================
+-- ========
 local function hideStoryResultPopup()
 	if not CONFIG.HideResultPopups then return end
 	pcall(function()
@@ -23045,9 +23065,9 @@ local function startNextStoryBattle(delaySec)
 	end)
 end
 
--- ============================================================================
+-- ========
 -- BATTLE EVENT LISTENER (ZERO-DELAY INSTANT CHAINING!)
--- ============================================================================
+-- ========
 STATE.connect(RE_Battle.OnClientEvent, function(eventName, payload)
 	if not isAlive() then return end
 	battleState.lastEventAt = os.clock()
@@ -23242,9 +23262,9 @@ STATE.connect(RE_Battle.OnClientEvent, function(eventName, payload)
 	end
 end)
 
--- ============================================================================
+-- ========
 -- ANTI-AFK PROTECTION
--- ============================================================================
+-- ========
 if CONFIG.AntiAfk and VirtualUser then
 	STATE.connect(LocalPlayer.Idled, function()
 		if not isAlive() then return end
@@ -23255,9 +23275,9 @@ if CONFIG.AntiAfk and VirtualUser then
 	end)
 end
 
--- ============================================================================
+-- ========
 -- BACKGROUND MAINTENANCE, SUMMONING & BATTLE WATCHDOG LOOPS
--- ============================================================================
+-- ========
 -- Loop 1: Continuous High-Speed Summoning & Upgrades (runs while fighting!)
 task.spawn(function()
 	if setIdentity then pcall(setIdentity, 8) end
@@ -23496,7 +23516,7 @@ end
 local CONFIG = genv.__aplMaxEvolveConfig
 local ACTIONS = genv.__aplMaxEvolveActions
 if type(CONFIG) ~= "table" or type(ACTIONS) ~= "table" then
-	warn("[APL-UI] Engine hooks not found! Run apl-max-evolve.luau (v13.0+) first, then reload this menu.")
+	warn("[APL-UI] Engine hooks not found! Run apl-max-evolve.luau (v13.1+) first, then reload this menu.")
 	return { ok = false, reason = "missing_engine" }
 end
 -- Use embedded custom Rayfield Gen2+ fork (zero external files or HttpGet required)
